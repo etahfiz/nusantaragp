@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>NUSANTARA GP 3D - CTR PS1 Edition</title>
+<title>NUSANTARA GP 3D - CTR Figure-8 Mountain Edition</title>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://unpkg.com/mqtt/dist/mqtt.min.js"></script>
 <script src="https://cdn.sheetjs.com/xlsx-0.20.1/package/dist/xlsx.full.min.js"></script>
@@ -709,40 +709,66 @@ function initTextures() {
   });
 }
 
-// ================= TRUE 3D CLOSED CIRCUIT SPLINE (CTR MULTI-BIOME) =================
-// 10,000m closed 3D loop with: City -> Bridge over Water -> Mountain Tunnel -> Village S-Curves -> Temple Hairpin Loop -> Flyover -> Sprint!
+// ================= TRUE 3D FIGURE-8 MULTI-BIOME CIRCUIT (50% KIRI / 50% KANAN) =================
+// 32 Waypoints: 13 Belokan Kiri (872°) & 12 Belokan Kanan (872°) -> Rasio 1.00!
+// Elevasi 0 -> 114 (Naik Gunung Curam) + Overpass Jembatan Layang (y=38 di atas y=0)!
 const CIRCUIT_WAYPOINTS = [
-  // [x, y, z] — scaled around ~10,000m perimeter!
-  [0,     0,   0],       // 0.00 Start / Finish Gapura (Jalan Raya)
-  [0,     0,  -480],     // 0.04 Sprint lurus awal
-  [120,   6,  -950],     // 0.09 Kelokan kanan kota
-  [480,   10, -1300],    // 0.14 Tikungan tajam kota
-  [920,   28, -1250],    // 0.19 Naik ke Jembatan Nusantara
-  [1350,  34, -950],     // 0.24 Puncak Jembatan di atas air biru
-  [1620,  18, -520],     // 0.29 Turun jembatan
-  [1720,  6,  -50],      // 0.34 Masuk Terowongan Gunung
-  [1580,  4,   450],     // 0.39 Belok tajam di dalam Terowongan
-  [1180,  10,  780],     // 0.45 Keluar Terowongan -> Jalan Desa
-  [760,   20,  680],     // 0.50 Kelokan S Sawah 1
-  [460,   14,  1020],    // 0.55 Kelokan S Sawah 2
-  [120,   8,   1380],    // 0.60 Masuk Sirkuit Candi
-  [-380,  18,  1560],    // 0.66 Kelokan Memutar Candi (Hairpin 1)
-  [-860,  22,  1320],    // 0.71 Kelokan Memutar Candi (Hairpin 2)
-  [-920,  14,  840],     // 0.76 Keluar Candi
-  [-580,  30,  560],     // 0.81 Naik Jembatan Layang
-  [-320,  26,  240],     // 0.87 Tikungan akhir jembatan
-  [-120,  8,   360],     // 0.93 Masuk jalur lurus sprint akhir
-  [0,     0,   220]      // 0.97 Menuju Gapura Finis
+  // ZONE 1: JALAN RAYA KOTA (Start -> Bawah Overpass -> Chicane Kiri-Kanan-Kiri)
+  [0,     0,    180],     // 0: Start / Finish Gapura
+  [0,     0,   -140],     // 1: Sprint lurus
+  [0,     0,   -460],     // 2: Lewat BAWAH Jembatan Layang (y=0)
+  [-160,  4,   -780],     // 3: Tikungan KIRI
+  [40,    10,  -1060],    // 4: Chicane KANAN tajam
+  [-260,  18,  -1280],    // 5: Chicane KIRI tajam
+
+  // ZONE 2: JEMBATAN NUSANTARA (Atas Air Biru, Agak Sempit)
+  [-640,  34,  -1300],    // 6: Naik Jembatan
+  [-980,  42,  -1080],    // 7: Puncak Jembatan (KIRI)
+  [-1060, 34,  -700],     // 8: Turun Jembatan (KIRI)
+
+  // ZONE 3: NAIK GUNUNG SEMPIT (Switchbacks Curam y=24 -> y=114!)
+  [-760,  44,  -460],     // 9:  Masuk Lereng Gunung (KIRI)
+  [-1080, 68,  -180],     // 10: Switchback 1 KANAN tajam!
+  [-1300, 92,   160],     // 11: Tanjakan Sempit KIRI
+  [-960,  114,  380],     // 12: PUNCAK GUNUNG! (y=114, KIRI)
+  [-1120, 100,  740],     // 13: Switchback 2 KANAN tajam!
+  [-760,  76,   940],     // 14: Turunan Curam KIRI
+
+  // ZONE 4: TEROWONGAN GUNUNG SEMPIT (Menurun ke Overpass Layang)
+  [-460,  54,   700],     // 15: Masuk Terowongan (KIRI)
+  [-380,  44,   340],     // 16: Dalam Terowongan (KANAN)
+  [-180,  40,  -40],      // 17: Keluar Terowongan -> Naik Layang (KANAN)
+  [0,     38,  -460],     // 18: OVERPASS JEMBATAN LAYANG! (y=38 di atas titik 2!)
+
+  // ZONE 5: JALAN DESA & SAWAH SEMPIT (Loop Timur - Zig-Zag S!)
+  [280,   26,  -840],     // 19: Turun Layang ke Desa (KANAN)
+  [660,   14,  -1060],    // 20: Gang Desa Sempit (KANAN)
+  [1020,  10,  -860],     // 21: Kelokan S 1 (KANAN)
+  [880,   12,  -500],     // 22: Kelokan S 2 (KANAN)
+  [1220,  16,  -300],     // 23: Kelokan S 3 (KIRI)
+  [1380,  12,   60],      // 24: Kelokan S 4 (KANAN)
+
+  // ZONE 6: SIRKUIT CANDI (Kelokan Memutar & Hairpin)
+  [1080,  24,   360],     // 25: Naik ke Candi (KANAN)
+  [1240,  32,   720],     // 26: Hairpin Candi KIRI
+  [900,   30,   980],     // 27: Loop Candi KANAN
+  [540,   24,   740],     // 28: Tikungan Candi KANAN
+  [640,   16,   380],     // 29: Chicane Candi KANAN
+
+  // ZONE 7: SPRINT AKHIR KE GAPURA
+  [340,   8,    500],     // 30: Tikungan KIRI
+  [100,   2,    420]      // 31: Tikungan KANAN masuk lurus finis
 ];
 
 const ZONE_RANGES = [
-  { u0: 0.00, u1: 0.18, zone: 'city',    label: '🛣️ JALAN RAYA KOTA',   roadCol: 0x334155 },
-  { u0: 0.18, u1: 0.33, zone: 'bridge',  label: '🌉 JEMBATAN NUSANTARA', roadCol: 0x7c2d12 },
-  { u0: 0.33, u1: 0.47, zone: 'tunnel',  label: '🚇 TEROWONGAN GUNUNG',  roadCol: 0x27272a },
-  { u0: 0.47, u1: 0.61, zone: 'village', label: '🌾 JALAN DESA & SAWAH', roadCol: 0x92400e },
-  { u0: 0.61, u1: 0.79, zone: 'temple',  label: '🛕 SIRKUIT CANDI',      roadCol: 0x57534e },
-  { u0: 0.79, u1: 0.90, zone: 'bridge',  label: '🌉 JEMBATAN LAYANG',    roadCol: 0x7c2d12 },
-  { u0: 0.90, u1: 1.01, zone: 'city',    label: '🏁 SPRINT GAPURA',      roadCol: 0x334155 }
+  { u0: 0.00, u1: 0.17, zone: 'city',     label: '🛣️ JALAN RAYA KOTA',      halfW: 10.5 },
+  { u0: 0.17, u1: 0.28, zone: 'bridge',   label: '🌉 JEMBATAN NUSANTARA',   halfW: 8.2  },
+  { u0: 0.28, u1: 0.46, zone: 'mountain', label: '⛰️ TANJAKAN GUNUNG SEMPIT', halfW: 6.6 },
+  { u0: 0.46, u1: 0.55, zone: 'tunnel',   label: '🚇 TEROWONGAN GUNUNG',    halfW: 7.2  },
+  { u0: 0.55, u1: 0.61, zone: 'bridge',   label: '🌉 JEMBATAN LAYANG',      halfW: 8.0  },
+  { u0: 0.61, u1: 0.77, zone: 'village',  label: '🌾 JALAN DESA SEMPIT',    halfW: 7.0  },
+  { u0: 0.77, u1: 0.93, zone: 'temple',   label: '🛕 SIRKUIT CANDI',        halfW: 8.8  },
+  { u0: 0.93, u1: 1.01, zone: 'city',     label: '🏁 SPRINT GAPURA',        halfW: 10.5 }
 ];
 
 function getZoneAtU(u) {
@@ -751,6 +777,23 @@ function getZoneAtU(u) {
     if (uu >= ZONE_RANGES[i].u0 && uu < ZONE_RANGES[i].u1) return ZONE_RANGES[i];
   }
   return ZONE_RANGES[0];
+}
+
+// Smoothly interpolated road half-width so transitions between wide & narrow roads feel natural
+function getRoadHalfWidth(u) {
+  const uu = ((u % 1) + 1) % 1;
+  let idx = 0;
+  for (let i = 0; i < ZONE_RANGES.length; i++) {
+    if (uu >= ZONE_RANGES[i].u0 && uu < ZONE_RANGES[i].u1) { idx = i; break; }
+  }
+  const cur = ZONE_RANGES[idx];
+  const next = ZONE_RANGES[(idx + 1) % ZONE_RANGES.length];
+  const distToEnd = cur.u1 - uu;
+  if (distToEnd < 0.015) {
+    const t = 1 - (distToEnd / 0.015);
+    return cur.halfW * (1 - t) + next.halfW * t;
+  }
+  return cur.halfW;
 }
 
 let trackCurve = null;
@@ -1050,19 +1093,13 @@ function init3DWorld() {
   ground.rotation.x = -Math.PI / 2; ground.position.y = -2.2;
   scene.add(ground);
 
-  // Shimmering river/lake plane under Bridge zones
+  // Shimmering river/lake plane under Jembatan Nusantara
   const water = new THREE.Mesh(
-    new THREE.PlaneGeometry(2400, 2600),
+    new THREE.PlaneGeometry(1600, 1400),
     new THREE.MeshLambertMaterial({ color: 0x0284c7, flatShading: true })
   );
-  water.rotation.x = -Math.PI / 2; water.position.set(1250, 1.2, -750);
+  water.rotation.x = -Math.PI / 2; water.position.set(-760, 1.2, -1050);
   scene.add(water);
-  const water2 = new THREE.Mesh(
-    new THREE.PlaneGeometry(1100, 1100),
-    new THREE.MeshLambertMaterial({ color: 0x0284c7, flatShading: true })
-  );
-  water2.rotation.x = -Math.PI / 2; water2.position.set(-450, 1.2, 420);
-  scene.add(water2);
 
   // Distant Indonesian Volcanoes / Mountains around the horizon
   const mtnCoords = [
@@ -1088,30 +1125,49 @@ function init3DWorld() {
 }
 
 function buildRoadRibbon3D() {
-  const N = 840;
+  const N = 1200;
   const positions = [];
   const uvs = [];
   const colors = [];
   const indices = [];
   const col = new THREE.Color();
 
+  // Also build solid dark-gray side/under-deck skirt so elevated mountain & bridge roads look thick!
+  const deckPos = [];
+  const deckIdx = [];
+
   for (let i = 0; i <= N; i++) {
     const u = (i % N) / N;
     const p = trackCurve.getPointAt(u);
     const t = trackCurve.getTangentAt(u).normalize();
     const r = new THREE.Vector3().crossVectors(t, UP_VEC).normalize();
+    const hw = getRoadHalfWidth(u);
     const zInfo = getZoneAtU(u);
-    col.setHex(zInfo.zone === 'bridge' ? 0xd97706 : (zInfo.zone === 'village' ? 0xca8a04 : (zInfo.zone === 'temple' ? 0x94a3b8 : 0xffffff)));
 
-    const L = p.clone().addScaledVector(r, -ROAD_HALF_W);
-    const R = p.clone().addScaledVector(r,  ROAD_HALF_W);
-    positions.push(L.x, L.y + 0.05, L.z, R.x, R.y + 0.05, R.z);
-    uvs.push(0, i * 0.45, 1, i * 0.45);
+    if (zInfo.zone === 'bridge') col.setHex(0xd97706);
+    else if (zInfo.zone === 'mountain') col.setHex(0xa8a29e);
+    else if (zInfo.zone === 'village') col.setHex(0xca8a04);
+    else if (zInfo.zone === 'temple') col.setHex(0x94a3b8);
+    else col.setHex(0xffffff);
+
+    const L = p.clone().addScaledVector(r, -hw);
+    const R = p.clone().addScaledVector(r,  hw);
+    positions.push(L.x, L.y + 0.08, L.z, R.x, R.y + 0.08, R.z);
+    uvs.push(0, i * 0.42, 1, i * 0.42);
     colors.push(col.r, col.g, col.b, col.r, col.g, col.b);
+
+    // Side thickness skirt (2.4 units thick)
+    deckPos.push(L.x, L.y + 0.04, L.z, L.x, L.y - 2.4, L.z, R.x, R.y + 0.04, R.z, R.x, R.y - 2.4, R.z);
 
     if (i < N) {
       const a = i * 2, b = a + 1, c = a + 2, d = a + 3;
-      indices.push(a, c, b, b, c, d);
+      indices.push(a, b, c, b, d, c);
+
+      const da = i * 4;
+      // Left wall
+      deckIdx.push(da, da+4, da+1, da+1, da+4, da+5);
+      // Right wall
+      deckIdx.push(da+2, da+3, da+6, da+3, da+7, da+6);
     }
   }
   const geo = new THREE.BufferGeometry();
@@ -1120,85 +1176,114 @@ function buildRoadRibbon3D() {
   geo.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
   geo.setIndex(indices);
   geo.computeVertexNormals();
+  scene.add(new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ map: TEX.road, vertexColors: true, side: THREE.DoubleSide })));
 
-  const roadMesh = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ map: TEX.road, vertexColors: true }));
-  scene.add(roadMesh);
+  const dGeo = new THREE.BufferGeometry();
+  dGeo.setAttribute('position', new THREE.Float32BufferAttribute(deckPos, 3));
+  dGeo.setIndex(deckIdx);
+  dGeo.computeVertexNormals();
+  scene.add(new THREE.Mesh(dGeo, new THREE.MeshLambertMaterial({ color: 0x334155, side: THREE.DoubleSide })));
 }
 
 function buildScenery3D() {
   const mat = (col) => new THREE.MeshLambertMaterial({ color: col, flatShading: true });
   const gapuraFrame = getTrackFrame(0);
+  const startHW = getRoadHalfWidth(0);
+
   // 1. START / FINISH GAPURA 17-AN
   const gap = new THREE.Group();
-  const pL = new THREE.Mesh(new THREE.BoxGeometry(2.4, 15, 2.4), mat(0xdc2626)); pL.position.set(-ROAD_HALF_W - 1.5, 7.5, 0);
-  const pR = pL.clone(); pR.position.x = ROAD_HALF_W + 1.5;
-  const topBar = new THREE.Mesh(new THREE.BoxGeometry(ROAD_HALF_W*2 + 6, 3.2, 2.2), new THREE.MeshBasicMaterial({ map: TEX.checker }));
+  const pL = new THREE.Mesh(new THREE.BoxGeometry(2.4, 15, 2.4), mat(0xdc2626)); pL.position.set(-startHW - 1.5, 7.5, 0);
+  const pR = pL.clone(); pR.position.x = startHW + 1.5;
+  const topBar = new THREE.Mesh(new THREE.BoxGeometry(startHW*2 + 6, 3.2, 2.2), new THREE.MeshBasicMaterial({ map: TEX.checker }));
   topBar.position.set(0, 14, 0);
   gap.add(pL, pR, topBar);
   gap.position.copy(gapuraFrame.pos);
   gap.lookAt(gapuraFrame.pos.clone().add(gapuraFrame.tan));
   scene.add(gap);
 
-  // 2. MULTI-BIOME SCENERY ALONG THE 10,000M 3D CIRCUIT
-  const stepDist = 62;
-  for (let d = 50; d < LAP_LENGTH - 50; d += stepDist) {
+  // 2. MULTI-BIOME SCENERY ALONG THE 3D CIRCUIT
+  const stepDist = 56;
+  for (let d = 45; d < LAP_LENGTH - 45; d += stepDist) {
     const f = getTrackFrame(d);
     const zInfo = getZoneAtU(f.u);
+    const hw = getRoadHalfWidth(f.u);
+
+    // Support pillars under high elevated roads (bridge or mountain)
+    if (f.pos.y > 14 && zInfo.zone !== 'tunnel') {
+      const pilH = f.pos.y + 4;
+      const pil = new THREE.Mesh(new THREE.BoxGeometry(3.2, pilH, 3.2), mat(zInfo.zone === 'mountain' ? 0x57534e : 0x64748b));
+      pil.position.set(f.pos.x, f.pos.y - pilH / 2 - 1.5, f.pos.z);
+      scene.add(pil);
+    }
 
     if (zInfo.zone === 'tunnel') {
-      // 3D Dark Mountain Tunnel Arch + Glowing Overhead Yellow Lamp
       const arch = new THREE.Group();
-      const ring = new THREE.Mesh(new THREE.TorusGeometry(ROAD_HALF_W + 2.5, 3.2, 7, 14, Math.PI), mat(0x27272a));
-      ring.position.y = 0;
-      const lamp = new THREE.Mesh(new THREE.BoxGeometry(4.5, 0.7, 2.0), new THREE.MeshBasicMaterial({ color: 0xfde047 }));
-      lamp.position.y = ROAD_HALF_W + 0.5;
+      const ring = new THREE.Mesh(new THREE.TorusGeometry(hw + 2.4, 3.2, 7, 14, Math.PI), mat(0x27272a));
+      const lamp = new THREE.Mesh(new THREE.BoxGeometry(4.2, 0.7, 2.0), new THREE.MeshBasicMaterial({ color: 0xfde047 }));
+      lamp.position.y = hw + 0.5;
       arch.add(ring, lamp);
       arch.position.copy(f.pos);
       arch.lookAt(f.pos.clone().add(f.tan));
       scene.add(arch);
     }
     else if (zInfo.zone === 'bridge') {
-      // 3D Red Steel Bridge Arches & Guardrails
       const br = new THREE.Group();
       [-1, 1].forEach(sd => {
-        const post = new THREE.Mesh(new THREE.BoxGeometry(1.2, 13, 1.2), mat(0xb91c1c));
-        post.position.set(sd * (ROAD_HALF_W + 0.9), 5.5, 0);
+        const post = new THREE.Mesh(new THREE.BoxGeometry(1.1, 11.5, 1.1), mat(0xb91c1c));
+        post.position.set(sd * (hw + 0.8), 5.0, 0);
         const rail = new THREE.Mesh(new THREE.BoxGeometry(0.6, 1.4, stepDist), mat(0xef4444));
-        rail.position.set(sd * (ROAD_HALF_W + 0.7), 1.6, 0);
+        rail.position.set(sd * (hw + 0.6), 1.5, 0);
         br.add(post, rail);
       });
-      const beam = new THREE.Mesh(new THREE.BoxGeometry(ROAD_HALF_W*2 + 3, 1.2, 1.2), mat(0xdc2626));
-      beam.position.set(0, 11.8, 0);
+      const beam = new THREE.Mesh(new THREE.BoxGeometry(hw*2 + 2.6, 1.1, 1.1), mat(0xdc2626));
+      beam.position.set(0, 10.6, 0);
       br.add(beam);
       br.position.copy(f.pos);
       br.lookAt(f.pos.clone().add(f.tan));
       scene.add(br);
     }
+    else if (zInfo.zone === 'mountain') {
+      // NAIK GUNUNG: Tebing batu menjulang di satu sisi + pagar jurang & pohon pinus di sisi lain!
+      const mg = new THREE.Group();
+      // Left/inner towering rocky cliff
+      const cliff = new THREE.Mesh(new THREE.DodecahedronGeometry(11 + (d % 5)), mat(0x57534e));
+      cliff.position.set(-(hw + 10.5), 6, 0);
+      mg.add(cliff);
+      // Pine tree on cliff
+      const ptrunk = new THREE.Mesh(new THREE.CylinderGeometry(0.4, 0.7, 7, 6), mat(0x78350f));
+      ptrunk.position.set(-(hw + 8), 15, 0);
+      const pcone = new THREE.Mesh(new THREE.ConeGeometry(4.2, 12, 7), mat(0x14532d));
+      pcone.position.set(-(hw + 8), 22, 0);
+      mg.add(ptrunk, pcone);
+      // Guardrail on outer cliff drop-off side
+      const rail = new THREE.Mesh(new THREE.BoxGeometry(0.55, 1.3, stepDist), mat(0xf59e0b));
+      rail.position.set(hw + 0.5, 1.2, 0);
+      mg.add(rail);
+      mg.position.copy(f.pos);
+      mg.lookAt(f.pos.clone().add(f.tan));
+      scene.add(mg);
+    }
     else {
-      // Place props on both left (-1) and right (+1)
       [-1, 1].forEach((sd, idx) => {
         const g = new THREE.Group();
-        const offset = sd * (ROAD_HALF_W + 7.5 + (idx * 3));
+        const offset = sd * (hw + 6.5 + (idx * 2.5));
         const pPos = f.pos.clone().addScaledVector(f.right, offset);
 
         if (zInfo.zone === 'city') {
           const pick = (Math.floor(d / stepDist) + idx) % 5;
           if (pick === 0) {
-            // Minimarket 3D
-            const b = new THREE.Mesh(new THREE.BoxGeometry(14, 9.5, 10), [
+            const b = new THREE.Mesh(new THREE.BoxGeometry(13, 9.2, 9.5), [
               mat(0xe2e8f0), mat(0xe2e8f0), mat(0xdc2626), mat(0xe2e8f0),
               new THREE.MeshLambertMaterial({ map: TEX.minimarket }), new THREE.MeshLambertMaterial({ map: TEX.minimarket })
             ]);
-            b.position.y = 4.75; g.add(b);
+            b.position.y = 4.6; g.add(b);
           } else if (pick === 1) {
-            // Gerobak Bakso PKL + Payung
-            const cart = new THREE.Mesh(new THREE.BoxGeometry(4.5, 3.6, 2.8), mat(0x1d4ed8)); cart.position.y = 2.2;
-            const glass = new THREE.Mesh(new THREE.BoxGeometry(4.1, 1.5, 2.9), mat(0xbae6fd)); glass.position.y = 3.0;
-            const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.15, 7, 6), mat(0x64748b)); pole.position.y = 3.5;
-            const umb = new THREE.Mesh(new THREE.ConeGeometry(4.2, 1.6, 8), mat(0xef4444)); umb.position.y = 7.2;
+            const cart = new THREE.Mesh(new THREE.BoxGeometry(4.4, 3.5, 2.7), mat(0x1d4ed8)); cart.position.y = 2.1;
+            const glass = new THREE.Mesh(new THREE.BoxGeometry(4.0, 1.4, 2.8), mat(0xbae6fd)); glass.position.y = 2.9;
+            const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.15, 6.8, 6), mat(0x64748b)); pole.position.y = 3.4;
+            const umb = new THREE.Mesh(new THREE.ConeGeometry(4.0, 1.5, 8), mat(0xef4444)); umb.position.y = 7.0;
             g.add(cart, glass, pole, umb);
           } else if (pick === 2) {
-            // Tukang Parkir + Plang P
             const legs = new THREE.Mesh(new THREE.BoxGeometry(1.1, 1.8, 0.7), mat(0x1e293b)); legs.position.y = 0.9;
             const vest = new THREE.Mesh(new THREE.BoxGeometry(1.5, 2.0, 0.9), mat(0xf97316)); vest.position.y = 2.7;
             const head = new THREE.Mesh(new THREE.SphereGeometry(0.6, 8, 8), mat(0xfed7aa)); head.position.y = 4.2;
@@ -1206,34 +1291,29 @@ function buildScenery3D() {
             const pSign = new THREE.Mesh(new THREE.CylinderGeometry(1.1, 1.1, 0.25, 10), mat(0x2563eb)); pSign.rotation.x = Math.PI/2; pSign.position.set(2.2, 6, 0);
             g.add(legs, vest, head, pPole, pSign);
           } else if (pick === 3) {
-            // Warung Tenda Pecel Lele
-            const base = new THREE.Mesh(new THREE.BoxGeometry(10, 4.5, 6.5), mat(0xfef08a)); base.position.y = 2.25;
-            const roof = new THREE.Mesh(new THREE.ConeGeometry(7.8, 3.2, 4), mat(0xea580c)); roof.rotation.y = Math.PI/4; roof.position.y = 6.0;
+            const base = new THREE.Mesh(new THREE.BoxGeometry(9.5, 4.4, 6.2), mat(0xfef08a)); base.position.y = 2.2;
+            const roof = new THREE.Mesh(new THREE.ConeGeometry(7.4, 3.0, 4), mat(0xea580c)); roof.rotation.y = Math.PI/4; roof.position.y = 5.8;
             g.add(base, roof);
           } else {
-            // Tiang Lampu Kota
-            const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.35, 13, 6), mat(0x64748b)); pole.position.y = 6.5;
-            const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.8, 8, 8), new THREE.MeshBasicMaterial({ color: 0xfef08a })); bulb.position.set(-sd*1.8, 12.6, 0);
+            const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.35, 12.5, 6), mat(0x64748b)); pole.position.y = 6.25;
+            const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.78, 8, 8), new THREE.MeshBasicMaterial({ color: 0xfef08a })); bulb.position.set(-sd*1.8, 12.2, 0);
             g.add(pole, bulb);
           }
         } else if (zInfo.zone === 'village') {
           const pick = (Math.floor(d / stepDist) + idx) % 3;
           if (pick === 0) {
-            // Saung / Gubuk Sawah
-            const base = new THREE.Mesh(new THREE.BoxGeometry(7, 3.5, 7), mat(0x92400e)); base.position.y = 1.75;
-            const roof = new THREE.Mesh(new THREE.ConeGeometry(6.5, 4.2, 4), mat(0x78350f)); roof.rotation.y = Math.PI/4; roof.position.y = 5.4;
+            const base = new THREE.Mesh(new THREE.BoxGeometry(6.5, 3.4, 6.5), mat(0x92400e)); base.position.y = 1.7;
+            const roof = new THREE.Mesh(new THREE.ConeGeometry(6.0, 4.0, 4), mat(0x78350f)); roof.rotation.y = Math.PI/4; roof.position.y = 5.2;
             g.add(base, roof);
           } else {
-            // Pohon Kelapa 3D
-            const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.85, 12, 7), mat(0x78350f)); trunk.position.y = 6;
-            const crown = new THREE.Mesh(new THREE.DodecahedronGeometry(3.8), mat(0x16a34a)); crown.position.y = 12.2;
+            const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.85, 11.5, 7), mat(0x78350f)); trunk.position.y = 5.75;
+            const crown = new THREE.Mesh(new THREE.DodecahedronGeometry(3.6), mat(0x16a34a)); crown.position.y = 11.8;
             g.add(trunk, crown);
           }
         } else if (zInfo.zone === 'temple') {
-          // Candi & Stupa Batu
-          const b1 = new THREE.Mesh(new THREE.BoxGeometry(12, 4, 12), mat(0x57534e)); b1.position.y = 2;
-          const b2 = new THREE.Mesh(new THREE.BoxGeometry(8.5, 4, 8.5), mat(0x78716c)); b2.position.y = 6;
-          const top = new THREE.Mesh(new THREE.ConeGeometry(4.5, 6, 4), mat(0x44403c)); top.rotation.y = Math.PI/4; top.position.y = 11;
+          const b1 = new THREE.Mesh(new THREE.BoxGeometry(11, 4, 11), mat(0x57534e)); b1.position.y = 2;
+          const b2 = new THREE.Mesh(new THREE.BoxGeometry(7.8, 4, 7.8), mat(0x78716c)); b2.position.y = 6;
+          const top = new THREE.Mesh(new THREE.ConeGeometry(4.2, 5.8, 4), mat(0x44403c)); top.rotation.y = Math.PI/4; top.position.y = 10.8;
           g.add(b1, b2, top);
         }
 
@@ -1241,20 +1321,20 @@ function buildScenery3D() {
         g.lookAt(pPos.clone().add(f.tan));
         scene.add(g);
       });
+    }
 
-      // Sharp Turn Chevron Signs on outside of sharp curves!
-      if (Math.abs(f.curvature) > 0.055) {
-        const outSide = f.curvature > 0 ? -1 : 1;
-        const signG = new THREE.Group();
-        const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.22, 5.5, 6), mat(0x475569)); pole.position.y = 2.75;
-        const board = new THREE.Mesh(new THREE.BoxGeometry(5.5, 2.8, 0.4), new THREE.MeshBasicMaterial({ map: f.curvature > 0 ? TEX.chevronR : TEX.chevronL }));
-        board.position.y = 5.5;
-        signG.add(pole, board);
-        const sPos = f.pos.clone().addScaledVector(f.right, outSide * (ROAD_HALF_W + 2.6));
-        signG.position.copy(sPos);
-        signG.lookAt(f.pos);
-        scene.add(signG);
-      }
+    // Sharp Turn Chevron Signs on outside of sharp curves!
+    if (Math.abs(f.curvature) > 0.052 && zInfo.zone !== 'tunnel') {
+      const outSide = f.curvature > 0 ? -1 : 1;
+      const signG = new THREE.Group();
+      const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.22, 5.2, 6), mat(0x475569)); pole.position.y = 2.6;
+      const board = new THREE.Mesh(new THREE.BoxGeometry(5.2, 2.6, 0.4), new THREE.MeshBasicMaterial({ map: f.curvature > 0 ? TEX.chevronR : TEX.chevronL }));
+      board.position.y = 5.2;
+      signG.add(pole, board);
+      const sPos = f.pos.clone().addScaledVector(f.right, outSide * (hw + 2.2));
+      signG.position.copy(sPos);
+      signG.lookAt(f.pos);
+      scene.add(signG);
     }
   }
 }
@@ -1277,7 +1357,7 @@ function populateTrackObjects3D() {
     const xs = pattern === 0 ? [-0.52, 0.52] : (pattern === 1 ? [-0.62, 0, 0.62] : [(Math.random() - 0.5) * 1.25]);
     xs.forEach(rx => {
       const f = getTrackFrame(z);
-      const pos = f.pos.clone().addScaledVector(f.right, rx * (ROAD_HALF_W - 2.2));
+      const hw = getRoadHalfWidth(f.u); const pos = f.pos.clone().addScaledVector(f.right, rx * (hw - 1.9));
       const m = new THREE.Mesh(crateGeo, crateMat);
       m.position.set(pos.x, pos.y + 1.8, pos.z);
       scene.add(m);
@@ -1289,7 +1369,7 @@ function populateTrackObjects3D() {
     [65, 115].forEach(dz => {
       const cz = z + dz;
       const f = getTrackFrame(cz);
-      const pos = f.pos.clone().addScaledVector(f.right, cx * (ROAD_HALF_W - 2.2));
+      const hw = getRoadHalfWidth(f.u); const pos = f.pos.clone().addScaledVector(f.right, cx * (hw - 1.9));
       const m = new THREE.Mesh(coinGeo, coinMat);
       m.rotation.x = Math.PI / 2;
       m.position.set(pos.x, pos.y + 1.5, pos.z);
@@ -1699,7 +1779,7 @@ function updatePhysics(dt) {
 
   // Sharp turn warning
   const tw = document.getElementById('turnWarning');
-  if (Math.abs(f.curvature) > 0.065) {
+  if (Math.abs(f.curvature) > 0.055) {
     tw.textContent = f.curvature > 0 ? '➡️ TIKUNGAN TAJAM KANAN!!' : '⬅️ TIKUNGAN TAJAM KIRI!!';
     tw.style.display = 'block';
   } else {
@@ -1713,7 +1793,7 @@ function updatePhysics(dt) {
   if (player.bumpStunTimer > 0) { player.bumpStunTimer -= dt; targetSpeed = 0; player.speed = 0; }
   if (keys.brake) targetSpeed *= 0.45;
 
-  if (zInfo.zone === 'bridge' || zInfo.zone === 'tunnel') {
+  if (zInfo.zone === 'bridge' || zInfo.zone === 'tunnel' || zInfo.zone === 'mountain') {
     player.x = Math.max(-0.92, Math.min(0.92, player.x));
   } else if (Math.abs(player.x) > 1.0) {
     targetSpeed *= (ch.id === 'bima') ? 0.84 : 0.66;
@@ -1820,7 +1900,7 @@ function update3DScene(dt) {
   const isDark = LAP_THEMES[(player.lap - 1) % 4].night || zInfo.zone === 'tunnel';
 
   // Position player 3D kart on track
-  const pWorld = f.pos.clone().addScaledVector(f.right, player.x * (ROAD_HALF_W - 1.5));
+  const curHW = getRoadHalfWidth(f.u); const pWorld = f.pos.clone().addScaledVector(f.right, player.x * (curHW - 1.4));
   playerMesh.position.copy(pWorld);
   playerMesh.lookAt(pWorld.clone().add(f.tan));
   // Because our vehicles face -Z locally, rotate Y by PI so front faces forward (+tan)!
@@ -1902,7 +1982,7 @@ function update3DScene(dt) {
     const m = oppMeshes[o.id];
     m.visible = true;
     const of = getTrackFrame(o.dist);
-    const ow = of.pos.clone().addScaledVector(of.right, (o.x || 0) * (ROAD_HALF_W - 1.5));
+    const oHW = getRoadHalfWidth(of.u); const ow = of.pos.clone().addScaledVector(of.right, (o.x || 0) * (oHW - 1.4));
     m.position.copy(ow);
     m.lookAt(ow.clone().add(of.tan));
     m.rotateY(Math.PI);
