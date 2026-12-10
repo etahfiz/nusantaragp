@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>NUSANTARA GP - CTR Arcade Edition</title>
+<title>NUSANTARA GP - CTR Arcade Edition v3</title>
 <script src="https://unpkg.com/mqtt/dist/mqtt.min.js"></script>
 <script src="https://cdn.sheetjs.com/xlsx-0.20.1/package/dist/xlsx.full.min.js"></script>
 <style>
@@ -20,7 +20,6 @@
     font-family: 'Impact', 'Arial Black', 'Segoe UI', system-ui, sans-serif;
     overflow: hidden; height: 100vh; width: 100vw;
   }
-  .ui-font { font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; }
 
   /* SCREENS */
   .screen {
@@ -128,8 +127,14 @@
     margin-top: 4px; padding: 3px 10px; border-radius: 8px;
     background: linear-gradient(90deg, rgba(15,23,42,0.88), rgba(30,58,138,0.8));
     border: 2px solid #fde047; color: #fff;
-    font-family: 'Impact', 'Arial Black', sans-serif; font-size: 1.05rem; letter-spacing: 1px;
+    font-family: 'Impact', 'Arial Black', sans-serif; font-size: 1.02rem; letter-spacing: 1px;
     text-shadow: 2px 2px 0 #000;
+  }
+  .ctr-zone-badge {
+    margin-top: 4px; padding: 2px 9px; border-radius: 6px;
+    background: rgba(15,23,42,0.78); border: 1.5px solid rgba(56,189,248,0.7);
+    color: #7dd3fc; font-family: 'Segoe UI', sans-serif; font-weight: 800; font-size: 0.72rem;
+    text-shadow: 1px 1px 0 #000;
   }
 
   /* CTR TOP-CENTER: ITEM / TURBO CRATE SLOT */
@@ -138,17 +143,21 @@
     z-index: 20; pointer-events: none; display: flex; flex-direction: column; align-items: center;
   }
   .ctr-item-frame {
-    width: 66px; height: 66px; border-radius: 14px;
+    width: 64px; height: 64px; border-radius: 14px;
     background: radial-gradient(circle, rgba(30,58,138,0.9), rgba(15,23,42,0.95));
     border: 4px solid #f59e0b;
     box-shadow: 0 0 0 2px #000, 0 6px 18px rgba(0,0,0,0.6), inset 0 0 14px rgba(250,204,21,0.35);
     display: flex; flex-direction: column; align-items: center; justify-content: center;
-    font-size: 1.9rem; position: relative;
+    font-size: 1.85rem; position: relative;
   }
   .ctr-item-frame.turbo {
     border-color: #38bdf8;
     box-shadow: 0 0 0 2px #000, 0 0 22px #38bdf8, inset 0 0 18px #f97316;
     animation: pulse 0.35s infinite;
+  }
+  .ctr-item-frame.bump {
+    border-color: #ef4444;
+    box-shadow: 0 0 0 2px #000, 0 0 22px #ef4444;
   }
   .ctr-item-label {
     font-family: 'Impact', sans-serif; font-size: 0.72rem; letter-spacing: 0.8px;
@@ -189,6 +198,15 @@
   }
   @keyframes pulse { 0%,100%{transform:scale(1)} 50%{transform:scale(1.07)} }
 
+  /* SHARP TURN WARNING OVERLAY */
+  #turnWarning {
+    position: fixed; top: 96px; left: 50%; transform: translateX(-50%);
+    z-index: 24; pointer-events: none; display: none;
+    font-family: 'Impact', sans-serif; font-size: 2rem; font-style: italic;
+    color: #fde047; text-shadow: 3px 3px 0 #dc2626, -2px -2px 0 #000;
+    animation: pulse 0.35s infinite;
+  }
+
   /* CTR BOTTOM-RIGHT: SPEEDOMETER + BOOST GAUGE + MINIMAP */
   .ctr-hud-br {
     position: fixed; bottom: 14px; right: 14px; z-index: 22;
@@ -197,8 +215,8 @@
   .ctr-gauge-wrap { position: relative; width: 132px; height: 92px; }
   canvas#gaugeCanvas { width: 132px; height: 92px; display: block; }
   canvas#minimapCanvas {
-    width: 78px; height: 78px; border-radius: 50%;
-    background: rgba(15,23,42,0.75); border: 2.5px solid rgba(253,224,71,0.75);
+    width: 82px; height: 82px; border-radius: 14px;
+    background: rgba(15,23,42,0.78); border: 2.5px solid rgba(253,224,71,0.75);
     box-shadow: 0 4px 12px rgba(0,0,0,0.6);
   }
 
@@ -282,11 +300,11 @@
     box-shadow: 0 15px 40px rgba(0,0,0,0.85); max-width: 90vw;
   }
   #toast {
-    position: fixed; top: 90px; left: 50%; transform: translateX(-50%);
+    position: fixed; top: 138px; left: 50%; transform: translateX(-50%);
     background: linear-gradient(90deg, rgba(15,23,42,0.95), rgba(30,58,138,0.95));
-    border: 2.5px solid #fde047; color: #fde047; padding: 8px 18px; border-radius: 99px;
-    font-family: 'Segoe UI', sans-serif; font-weight: 900; font-size: 0.92rem; z-index: 40; display: none;
-    box-shadow: 0 6px 20px rgba(0,0,0,0.6); text-align: center;
+    border: 2.5px solid #fde047; color: #fde047; padding: 7px 16px; border-radius: 99px;
+    font-family: 'Segoe UI', sans-serif; font-weight: 900; font-size: 0.88rem; z-index: 40; display: none;
+    box-shadow: 0 6px 20px rgba(0,0,0,0.6); text-align: center; max-width: 90vw;
   }
 
   /* TEACHER MONITOR & TABLES */
@@ -309,7 +327,7 @@
     .ctr-item-frame { width: 54px; height: 54px; font-size: 1.5rem; }
     .ctr-gauge-wrap { width: 106px; height: 74px; }
     canvas#gaugeCanvas { width: 106px; height: 74px; }
-    canvas#minimapCanvas { width: 60px; height: 60px; }
+    canvas#minimapCanvas { width: 64px; height: 64px; }
     .ctrl-btn { width: 62px; height: 62px; font-size: 1.5rem; }
   }
 </style>
@@ -466,7 +484,10 @@ Hasil dari 7 x 8 adalah... | 54 | 56 | 58 | 64 | 1"></textarea>
     <div class="start-text" id="startText">SIAP...</div>
   </div>
 
-  <!-- CTR TOP-LEFT: POSITION + LAP -->
+  <!-- SHARP TURN WARNING -->
+  <div id="turnWarning">⚠️ TIKUNGAN TAJAM ➔</div>
+
+  <!-- CTR TOP-LEFT: POSITION + LAP + ZONE -->
   <div class="ctr-hud-tl">
     <div class="ctr-pos-wrap">
       <span class="ctr-pos-num" id="hudPosNum">1</span>
@@ -474,12 +495,13 @@ Hasil dari 7 x 8 adalah... | 54 | 56 | 58 | 64 | 1"></textarea>
       <span class="ctr-pos-tot" id="hudPosTot">/8</span>
     </div>
     <div class="ctr-lap-badge" id="hudLap">LAP 1/4</div>
+    <div class="ctr-zone-badge" id="hudZone">🛣️ JALAN RAYA</div>
   </div>
 
   <!-- CTR TOP-CENTER: ITEM / TURBO SLOT -->
   <div class="ctr-hud-tc">
     <div class="ctr-item-frame" id="hudItemBox">📦</div>
-    <div class="ctr-item-label" id="hudItemLabel">CARI KOTAK ?</div>
+    <div class="ctr-item-label" id="hudItemLabel">TABRAK KOTAK ?</div>
   </div>
 
   <!-- CTR TOP-RIGHT: COIN/SCORE + RAZIA + AUDIO/EXIT -->
@@ -494,7 +516,7 @@ Hasil dari 7 x 8 adalah... | 54 | 56 | 58 | 64 | 1"></textarea>
 
   <!-- CTR BOTTOM-RIGHT: MINIMAP + BOOST SPEEDOMETER -->
   <div class="ctr-hud-br">
-    <canvas id="minimapCanvas" width="156" height="156"></canvas>
+    <canvas id="minimapCanvas" width="164" height="164"></canvas>
     <div class="ctr-gauge-wrap">
       <canvas id="gaugeCanvas" width="264" height="184"></canvas>
     </div>
@@ -532,11 +554,97 @@ const CHARACTERS = [
 ];
 
 const LAP_THEMES = [
-  { name: 'Pagi Cerah', skyTop: '#0284c7', skyMid: '#38bdf8', skyBot: '#e0f2fe', mtn1: '#1e3a5f', mtn2: '#334155', grass1: '#16a34a', grass2: '#15803d', road1: '#374151', road2: '#1f2937', curb1: '#ef4444', curb2: '#f8fafc', night: false },
-  { name: 'Siang Terik', skyTop: '#0369a1', skyMid: '#0ea5e9', skyBot: '#fef3c7', mtn1: '#3f6212', mtn2: '#4d7c0f', grass1: '#65a30d', grass2: '#4d7c0f', road1: '#4b5563', road2: '#374151', curb1: '#f97316', curb2: '#fef08a', night: false },
-  { name: 'Sore Senja', skyTop: '#4c1d95', skyMid: '#c2410c', skyBot: '#fdba74', mtn1: '#431407', mtn2: '#7c2d12', grass1: '#854d0e', grass2: '#713f12', road1: '#44403c', road2: '#292524', curb1: '#dc2626', curb2: '#fde047', night: false },
-  { name: 'Malam Kota', skyTop: '#020617', skyMid: '#0f172a', skyBot: '#312e81', mtn1: '#020617', mtn2: '#1e1b4b', grass1: '#064e3b', grass2: '#022c22', road1: '#1e293b', road2: '#0f172a', curb1: '#38bdf8', curb2: '#f8fafc', night: true }
+  { name: 'Pagi Cerah', skyTop: '#0284c7', skyMid: '#38bdf8', skyBot: '#e0f2fe', mtn1: '#1e3a5f', mtn2: '#334155', night: false },
+  { name: 'Siang Terik', skyTop: '#0369a1', skyMid: '#0ea5e9', skyBot: '#fef3c7', mtn1: '#3f6212', mtn2: '#4d7c0f', night: false },
+  { name: 'Sore Senja', skyTop: '#4c1d95', skyMid: '#c2410c', skyBot: '#fdba74', mtn1: '#431407', mtn2: '#7c2d12', night: false },
+  { name: 'Malam Kota', skyTop: '#020617', skyMid: '#0f172a', skyBot: '#312e81', mtn1: '#020617', mtn2: '#1e1b4b', night: true }
 ];
+
+// ================= CTR MULTI-BIOME TRACK SEGMENTS (PER 10,000M LAP) =================
+// Memuat Jalan Raya, Jembatan Sungai, Terowongan Gunung, Jalan Desa/Sawah, Sirkuit Candi (Kelokan Tajam & Memutar), Sprint Akhir
+const TRACK_SEGMENTS = [
+  { start: 0,    end: 700,   zone: 'city',    label: '🛣️ JALAN RAYA',        curve: 0.0,   hill: 0.0,  turnText: '' },
+  { start: 700,  end: 1300,  zone: 'city',    label: '🛣️ JALAN RAYA',        curve: 0.75,  hill: 0.4,  turnText: '' },
+  { start: 1300, end: 1850,  zone: 'city',    label: '🛣️ KELOKAN KOTA',      curve: -1.45, hill: -0.3, turnText: '⬅️ TIKUNGAN TAJAM KIRI!' },
+  { start: 1850, end: 2650,  zone: 'bridge',  label: '🌉 JEMBATAN NUSANTARA',curve: 0.4,   hill: 1.1,  turnText: '' },
+  { start: 2650, end: 3350,  zone: 'bridge',  label: '🌉 JEMBATAN NUSANTARA',curve: -0.6,  hill: -1.1, turnText: '' },
+  { start: 3350, end: 4100,  zone: 'tunnel',  label: '🚇 TEROWONGAN GUNUNG', curve: 1.55,  hill: 0.2,  turnText: '➡️ BELOK TAJAM DI TEROWONGAN!' },
+  { start: 4100, end: 4850,  zone: 'tunnel',  label: '🚇 TEROWONGAN GUNUNG', curve: -1.1,  hill: -0.3, turnText: '' },
+  { start: 4850, end: 5650,  zone: 'village', label: '🌾 JALAN DESA & SAWAH',curve: 0.9,   hill: 0.8,  turnText: '' },
+  { start: 5650, end: 6450,  zone: 'village', label: '🌾 KELOKAN S SAWAH',   curve: -1.35, hill: -0.7, turnText: '⬅️ TIKUNGAN S KIRI!' },
+  { start: 6450, end: 7350,  zone: 'temple',  label: '🛕 SIRKUIT CANDI',     curve: 1.85,  hill: 0.5,  turnText: '🔄 KELOKAN MEMUTAR KANAN!!' },
+  { start: 7350, end: 8150,  zone: 'temple',  label: '🛕 SIRKUIT CANDI',     curve: -1.75, hill: -0.5, turnText: '🔄 KELOKAN MEMUTAR KIRI!!' },
+  { start: 8150, end: 8950,  zone: 'bridge',  label: '🌉 JEMBATAN LAYANG',   curve: 0.85,  hill: 0.9,  turnText: '' },
+  { start: 8950, end: 10000, zone: 'city',    label: '🏁 SPRINT GAPURA',     curve: 0.0,   hill: -0.6, turnText: '' }
+];
+
+const ZONE_PALETTES = {
+  city:    { off1: '#16a34a', off2: '#15803d', road1: '#374151', road2: '#1f2937', curb1: '#ef4444', curb2: '#f8fafc', shoulder1: '#94a3b8', shoulder2: '#64748b', line: '#fde047' },
+  bridge:  { off1: '#0284c7', off2: '#0369a1', road1: '#78350f', road2: '#92400e', curb1: '#dc2626', curb2: '#f8fafc', shoulder1: '#b91c1c', shoulder2: '#991b1b', line: '#fef08a' },
+  tunnel:  { off1: '#09090b', off2: '#18181b', road1: '#27272a', road2: '#18181b', curb1: '#f59e0b', curb2: '#111827', shoulder1: '#3f3f46', shoulder2: '#27272a', line: '#38bdf8' },
+  village: { off1: '#65a30d', off2: '#4d7c0f', road1: '#a16207', road2: '#854d0e', curb1: '#ca8a04', curb2: '#fef08a', shoulder1: '#713f12', shoulder2: '#5c330c', line: '#fde68a' },
+  temple:  { off1: '#57534e', off2: '#44403c', road1: '#64748b', road2: '#475569', curb1: '#d97706', curb2: '#fef3c7', shoulder1: '#78716c', shoulder2: '#57534e', line: '#facc15' }
+};
+
+function getTrackSegment(z) {
+  const lz = ((z % LAP_LENGTH) + LAP_LENGTH) % LAP_LENGTH;
+  for (let i = 0; i < TRACK_SEGMENTS.length; i++) {
+    if (lz >= TRACK_SEGMENTS[i].start && lz < TRACK_SEGMENTS[i].end) return TRACK_SEGMENTS[i];
+  }
+  return TRACK_SEGMENTS[0];
+}
+
+// Smoothly interpolated curve & hill so transitions feel fluid like CTR
+function getRoadCurve(z) {
+  const lz = ((z % LAP_LENGTH) + LAP_LENGTH) % LAP_LENGTH;
+  let segIdx = 0;
+  for (let i = 0; i < TRACK_SEGMENTS.length; i++) {
+    if (lz >= TRACK_SEGMENTS[i].start && lz < TRACK_SEGMENTS[i].end) { segIdx = i; break; }
+  }
+  const seg = TRACK_SEGMENTS[segIdx];
+  const next = TRACK_SEGMENTS[(segIdx + 1) % TRACK_SEGMENTS.length];
+  const distToEnd = seg.end - lz;
+  if (distToEnd < 120) {
+    const t = 1 - (distToEnd / 120);
+    return seg.curve * (1 - t) + next.curve * t;
+  }
+  return seg.curve;
+}
+
+function getRoadHill(z) {
+  const seg = getTrackSegment(z);
+  const lz = ((z % LAP_LENGTH) + LAP_LENGTH) % LAP_LENGTH;
+  const localT = (lz - seg.start) / (seg.end - seg.start);
+  return Math.sin(localT * Math.PI) * seg.hill * 38;
+}
+
+// Precompute 2D minimap points by integrating track curves
+const MINIMAP_PTS = [];
+(function buildMinimapPath() {
+  let x = 0, y = 0, ang = -Math.PI / 2;
+  const steps = 160;
+  const dz = LAP_LENGTH / steps;
+  for (let i = 0; i < steps; i++) {
+    const z = i * dz;
+    const seg = getTrackSegment(z);
+    ang += seg.curve * 0.042;
+    x += Math.cos(ang) * 4;
+    y += Math.sin(ang) * 4;
+    MINIMAP_PTS.push({ x, y, zone: seg.zone });
+  }
+  // Normalize to [-1, 1]
+  let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+  MINIMAP_PTS.forEach(p => {
+    if (p.x < minX) minX = p.x; if (p.x > maxX) maxX = p.x;
+    if (p.y < minY) minY = p.y; if (p.y > maxY) maxY = p.y;
+  });
+  const span = Math.max(maxX - minX, maxY - minY) || 1;
+  const cx = (minX + maxX) / 2, cy = (minY + maxY) / 2;
+  MINIMAP_PTS.forEach(p => {
+    p.nx = (p.x - cx) / (span * 0.62);
+    p.ny = (p.y - cy) / (span * 0.62);
+  });
+})();
 
 // ================= WEB AUDIO RETRO ARCADE SFX =================
 let audioCtx = null;
@@ -575,6 +683,7 @@ const sfx = {
   coin: () => { playTone(987, 0.08, 'sine', 0.09); setTimeout(() => playTone(1318, 0.14, 'sine', 0.09), 70); },
   crate: () => playTone(260, 0.18, 'triangle', 0.12, 620),
   turbo: () => playTone(220, 0.45, 'sawtooth', 0.09, 760),
+  bump: () => { playTone(140, 0.18, 'sawtooth', 0.13, 60); playTone(95, 0.22, 'square', 0.1, 45); },
   wrong: () => playTone(220, 0.3, 'sawtooth', 0.09, 95),
   lap: () => { playTone(523, 0.1, 'square', 0.08); setTimeout(() => playTone(659, 0.1, 'square', 0.08), 110); setTimeout(() => playTone(784, 0.25, 'square', 0.09), 220); }
 };
@@ -600,11 +709,12 @@ let isRaziaQuiz = false;
 let animId = null;
 let lastTime = 0;
 let globalTick = 0;
+let lastZoneLabel = '';
 
 let player = {
   name: '', cls: '7A', charId: 'gatotkaca',
   dist: 0, lap: 1, x: 0, speed: 0,
-  turboTimer: 0, spinTimer: 0, raziaTimer: 60,
+  turboTimer: 0, spinTimer: 0, bumpStunTimer: 0, raziaTimer: 60,
   score: 0, correct: 0, totalAns: 0, violations: 0,
   finished: false
 };
@@ -618,7 +728,6 @@ let keys = { left: false, right: false, brake: false };
 
 // ================= DETAILED VEHICLE & WAYANG SPRITE RENDERER =================
 function drawVehicleSprite(c, charId, x, y, s, opts = {}) {
-  const ch = CHARACTERS.find(k => k.id === charId) || CHARACTERS[0];
   const tilt = opts.tilt || 0;
   const spin = opts.spin || 0;
   const turbo = opts.turbo || false;
@@ -631,15 +740,13 @@ function drawVehicleSprite(c, charId, x, y, s, opts = {}) {
 
   // Ground Shadow
   c.fillStyle = 'rgba(0,0,0,0.45)';
-  c.beginPath();
-  c.ellipse(0, 14*s, 46*s, 11*s, 0, 0, Math.PI * 2);
-  c.fill();
+  c.beginPath(); c.ellipse(0, 14*s, 46*s, 11*s, 0, 0, Math.PI * 2); c.fill();
 
-  // CTR Sacred Fire Turbo Flames (Dual Exhaust)
+  // CTR Sacred Fire Turbo Flames
   if (turbo) {
     const fl = 28*s + Math.random() * 24*s;
     [-18*s, 18*s].forEach(ex => {
-      c.fillStyle = '#38bdf8'; // Blue Sacred Fire outer
+      c.fillStyle = '#38bdf8';
       c.beginPath(); c.moveTo(ex - 9*s, 6*s); c.lineTo(ex, 12*s + fl); c.lineTo(ex + 9*s, 6*s); c.fill();
       c.fillStyle = '#f97316';
       c.beginPath(); c.moveTo(ex - 6*s, 6*s); c.lineTo(ex, 8*s + fl*0.72); c.lineTo(ex + 6*s, 6*s); c.fill();
@@ -648,163 +755,107 @@ function drawVehicleSprite(c, charId, x, y, s, opts = {}) {
     });
   }
 
-  // Helper: detailed rear tire
   function drawTire(tx, ty, tw, th, wooden = false) {
     c.fillStyle = wooden ? '#78350f' : '#111827';
     c.beginPath(); c.roundRect(tx - tw/2, ty - th/2, tw, th, 4*s); c.fill();
-    c.strokeStyle = wooden ? '#d97706' : '#374151'; c.lineWidth = Math.max(1, 2*s);
-    c.stroke();
-    // Tread lines
+    c.strokeStyle = wooden ? '#d97706' : '#374151'; c.lineWidth = Math.max(1, 2*s); c.stroke();
     c.fillStyle = wooden ? '#b45309' : '#4b5563';
     c.fillRect(tx - tw/2 + 2*s, ty - th*0.25 + wheelSpin*0.5, tw - 4*s, 3*s);
     c.fillRect(tx - tw/2 + 2*s, ty + th*0.15 + wheelSpin*0.5, tw - 4*s, 3*s);
   }
 
-  // ---- 6 DISTINCT INDONESIAN VEHICLES + WAYANG RIDERS ----
   if (charId === 'srikandi') {
-    // BAJAJ ORANYE (3-wheeled iconic Jakarta bajaj)
-    drawTire(-34*s, 2*s, 13*s, 26*s);
-    drawTire(34*s, 2*s, 13*s, 26*s);
-    // Exhaust pipe
+    drawTire(-34*s, 2*s, 13*s, 26*s); drawTire(34*s, 2*s, 13*s, 26*s);
     c.fillStyle = '#64748b'; c.fillRect(16*s, 4*s, 10*s, 8*s);
-    // Orange body lower
-    c.fillStyle = '#ea580c';
-    c.beginPath(); c.roundRect(-34*s, -26*s, 68*s, 32*s, 8*s); c.fill();
+    c.fillStyle = '#ea580c'; c.beginPath(); c.roundRect(-34*s, -26*s, 68*s, 32*s, 8*s); c.fill();
     c.strokeStyle = '#7c2d12'; c.lineWidth = 2*s; c.stroke();
-    // Black canvas roof
     c.fillStyle = '#1e293b';
     c.beginPath(); c.moveTo(-30*s, -24*s); c.lineTo(-24*s, -56*s); c.lineTo(24*s, -56*s); c.lineTo(30*s, -24*s); c.closePath(); c.fill();
-    c.strokeStyle = '#0f172a'; c.stroke();
-    // Rear window showing Srikandi silhouette + golden headband
-    c.fillStyle = '#38bdf8';
-    c.beginPath(); c.roundRect(-18*s, -49*s, 36*s, 19*s, 4*s); c.fill();
-    // Srikandi head & bow
+    c.fillStyle = '#38bdf8'; c.beginPath(); c.roundRect(-18*s, -49*s, 36*s, 19*s, 4*s); c.fill();
     c.fillStyle = '#fed7aa'; c.beginPath(); c.arc(0, -37*s, 8*s, 0, Math.PI*2); c.fill();
     c.fillStyle = '#111827'; c.beginPath(); c.arc(0, -40*s, 8.5*s, Math.PI, 0); c.fill();
-    c.fillStyle = '#facc15'; c.fillRect(-8*s, -43*s, 16*s, 3*s); // jamang emas
-    // Taillights & License Plate
+    c.fillStyle = '#facc15'; c.fillRect(-8*s, -43*s, 16*s, 3*s);
     c.fillStyle = '#ef4444'; c.fillRect(-28*s, -16*s, 10*s, 7*s); c.fillRect(18*s, -16*s, 10*s, 7*s);
     c.fillStyle = '#111827'; c.fillRect(-12*s, -12*s, 24*s, 9*s);
     c.fillStyle = '#fff'; c.font = `bold ${Math.max(6, Math.floor(7*s))}px monospace`; c.textAlign = 'center';
     c.fillText('B 707 GP', 0, -5*s);
   }
   else if (charId === 'gatotkaca') {
-    // BECAK MOTOR (BENTOR) + GATOTKACA WINGS
-    drawTire(-36*s, 0, 12*s, 28*s);
-    drawTire(36*s, 0, 12*s, 28*s);
-    // Red & Gold Bentor body
-    c.fillStyle = '#dc2626';
-    c.beginPath(); c.roundRect(-34*s, -24*s, 68*s, 28*s, 8*s); c.fill();
+    drawTire(-36*s, 0, 12*s, 28*s); drawTire(36*s, 0, 12*s, 28*s);
+    c.fillStyle = '#dc2626'; c.beginPath(); c.roundRect(-34*s, -24*s, 68*s, 28*s, 8*s); c.fill();
     c.fillStyle = '#facc15'; c.fillRect(-34*s, -14*s, 68*s, 5*s);
     c.strokeStyle = '#7f1d1d'; c.lineWidth = 2*s; c.strokeRect(-34*s, -24*s, 68*s, 28*s);
-    // Curved Becak canopy
-    c.fillStyle = '#1e3a8a';
-    c.beginPath(); c.arc(0, -24*s, 32*s, Math.PI, 0); c.fill();
+    c.fillStyle = '#1e3a8a'; c.beginPath(); c.arc(0, -24*s, 32*s, Math.PI, 0); c.fill();
     c.strokeStyle = '#fde047'; c.lineWidth = 2.5*s; c.stroke();
-    // Gatotkaca Wings (Sayap Kotang Antakusuma)
     c.fillStyle = '#f59e0b';
     c.beginPath(); c.moveTo(-12*s, -34*s); c.lineTo(-42*s, -54*s); c.lineTo(-34*s, -28*s); c.closePath(); c.fill();
     c.beginPath(); c.moveTo(12*s, -34*s); c.lineTo(42*s, -54*s); c.lineTo(34*s, -28*s); c.closePath(); c.fill();
-    // Gatotkaca Body & Mahkota
     c.fillStyle = '#991b1b'; c.beginPath(); c.roundRect(-14*s, -44*s, 28*s, 24*s, 6*s); c.fill();
-    c.fillStyle = '#fde047'; // Star emblem on back
-    c.beginPath(); c.arc(0, -33*s, 5*s, 0, Math.PI*2); c.fill();
+    c.fillStyle = '#fde047'; c.beginPath(); c.arc(0, -33*s, 5*s, 0, Math.PI*2); c.fill();
     c.fillStyle = '#fed7aa'; c.beginPath(); c.arc(0, -52*s, 10*s, 0, Math.PI*2); c.fill();
-    c.fillStyle = '#f59e0b'; // Mahkota tinggi
-    c.beginPath(); c.moveTo(-10*s, -56*s); c.lineTo(0, -76*s); c.lineTo(10*s, -56*s); c.closePath(); c.fill();
+    c.fillStyle = '#f59e0b'; c.beginPath(); c.moveTo(-10*s, -56*s); c.lineTo(0, -76*s); c.lineTo(10*s, -56*s); c.closePath(); c.fill();
   }
   else if (charId === 'bima') {
-    // GEROBAK SAPI / PEDATI + BIMA (WERKUDARA)
-    drawTire(-38*s, -4*s, 11*s, 36*s, true);
-    drawTire(38*s, -4*s, 11*s, 36*s, true);
-    // Wooden cart bed
-    c.fillStyle = '#92400e';
-    c.beginPath(); c.roundRect(-34*s, -26*s, 68*s, 30*s, 4*s); c.fill();
+    drawTire(-38*s, -4*s, 11*s, 36*s, true); drawTire(38*s, -4*s, 11*s, 36*s, true);
+    c.fillStyle = '#92400e'; c.beginPath(); c.roundRect(-34*s, -26*s, 68*s, 30*s, 4*s); c.fill();
     c.strokeStyle = '#451a03'; c.lineWidth = 2*s; c.stroke();
-    // Plank lines
     c.beginPath(); c.moveTo(-34*s, -16*s); c.lineTo(34*s, -16*s); c.moveTo(-34*s, -6*s); c.lineTo(34*s, -6*s); c.stroke();
-    // Curved woven bamboo roof (atap pedati)
-    c.fillStyle = '#d97706';
-    c.beginPath(); c.arc(0, -26*s, 34*s, Math.PI, 0); c.fill();
+    c.fillStyle = '#d97706'; c.beginPath(); c.arc(0, -26*s, 34*s, Math.PI, 0); c.fill();
     c.strokeStyle = '#78350f'; c.lineWidth = 2.5*s; c.stroke();
-    // Bima broad shoulders + Poleng (black-white cloth)
     c.fillStyle = '#ea580c'; c.beginPath(); c.roundRect(-18*s, -48*s, 36*s, 24*s, 8*s); c.fill();
     c.fillStyle = '#f8fafc'; c.fillRect(-14*s, -30*s, 14*s, 8*s);
     c.fillStyle = '#111827'; c.fillRect(0, -30*s, 14*s, 8*s);
-    // Bima head & Gelung Supit Urang
     c.fillStyle = '#fdba74'; c.beginPath(); c.arc(0, -56*s, 11*s, 0, Math.PI*2); c.fill();
-    c.fillStyle = '#111827';
-    c.beginPath(); c.arc(0, -64*s, 10*s, 0, Math.PI*2); c.fill();
+    c.fillStyle = '#111827'; c.beginPath(); c.arc(0, -64*s, 10*s, 0, Math.PI*2); c.fill();
     c.strokeStyle = '#facc15'; c.lineWidth = 2.5*s;
     c.beginPath(); c.arc(0, -64*s, 12*s, Math.PI*0.8, Math.PI*2.2); c.stroke();
   }
   else if (charId === 'arjuna') {
-    // DOKAR / DELMAN + ARJUNA
-    drawTire(-37*s, -4*s, 10*s, 36*s, true);
-    drawTire(37*s, -4*s, 10*s, 36*s, true);
-    // Ornate carriage body
-    c.fillStyle = '#1d4ed8';
-    c.beginPath(); c.roundRect(-32*s, -26*s, 64*s, 28*s, 8*s); c.fill();
+    drawTire(-37*s, -4*s, 10*s, 36*s, true); drawTire(37*s, -4*s, 10*s, 36*s, true);
+    c.fillStyle = '#1d4ed8'; c.beginPath(); c.roundRect(-32*s, -26*s, 64*s, 28*s, 8*s); c.fill();
     c.strokeStyle = '#fde047'; c.lineWidth = 2.5*s; c.stroke();
-    // Side lanterns
     c.fillStyle = night ? '#fef08a' : '#facc15';
     c.beginPath(); c.arc(-34*s, -34*s, 5*s, 0, Math.PI*2); c.arc(34*s, -34*s, 5*s, 0, Math.PI*2); c.fill();
-    // Arjuna + Quiver of Arrows
     c.fillStyle = '#3b82f6'; c.beginPath(); c.roundRect(-12*s, -46*s, 24*s, 22*s, 6*s); c.fill();
     c.strokeStyle = '#facc15'; c.lineWidth = 3*s;
-    c.beginPath(); c.moveTo(-10*s, -26*s); c.lineTo(14*s, -54*s); c.stroke(); // Panah di punggung
+    c.beginPath(); c.moveTo(-10*s, -26*s); c.lineTo(14*s, -54*s); c.stroke();
     c.fillStyle = '#fed7aa'; c.beginPath(); c.arc(0, -54*s, 9.5*s, 0, Math.PI*2); c.fill();
-    c.fillStyle = '#0f172a'; // Gelung Arjuna
-    c.beginPath(); c.arc(0, -62*s, 8.5*s, 0, Math.PI*2); c.fill();
+    c.fillStyle = '#0f172a'; c.beginPath(); c.arc(0, -62*s, 8.5*s, 0, Math.PI*2); c.fill();
     c.fillStyle = '#fde047'; c.fillRect(-10*s, -58*s, 20*s, 3*s);
   }
   else if (charId === 'hanoman') {
-    // SEPEDA ONTHEL + HANOMAN
-    // Rear single centered vintage tire + mudguard
     drawTire(0, 2*s, 11*s, 32*s);
     c.strokeStyle = '#cbd5e1'; c.lineWidth = 3*s;
     c.beginPath(); c.arc(0, -4*s, 16*s, Math.PI*1.1, Math.PI*1.9); c.stroke();
-    // Vintage rear rack + handlebars
     c.fillStyle = '#0f766e'; c.fillRect(-14*s, -20*s, 28*s, 6*s);
     c.strokeStyle = '#e2e8f0'; c.lineWidth = 3.5*s;
     c.beginPath(); c.moveTo(-28*s, -42*s); c.quadraticCurveTo(0, -48*s, 28*s, -42*s); c.stroke();
-    // Hanoman white fur body + swinging tail
     c.strokeStyle = '#f8fafc'; c.lineWidth = 4.5*s;
     c.beginPath(); c.moveTo(8*s, -22*s); c.quadraticCurveTo(32*s, -34*s + Math.sin(globalTick*0.2)*6*s, 26*s, -56*s); c.stroke();
     c.fillStyle = '#f8fafc'; c.beginPath(); c.roundRect(-13*s, -46*s, 26*s, 26*s, 8*s); c.fill();
-    // Poleng belt
     c.fillStyle = '#111827'; c.fillRect(-13*s, -26*s, 13*s, 6*s);
     c.fillStyle = '#f8fafc'; c.beginPath(); c.arc(0, -54*s, 10*s, 0, Math.PI*2); c.fill();
-    c.fillStyle = '#f59e0b'; c.fillRect(-9*s, -61*s, 18*s, 4*s); // Ikat kepala emas
+    c.fillStyle = '#f59e0b'; c.fillRect(-9*s, -61*s, 18*s, 4*s);
   }
   else {
-    // SEMAR - BEMO KLASIK HIJAU
-    drawTire(-34*s, 2*s, 13*s, 26*s);
-    drawTire(34*s, 2*s, 13*s, 26*s);
-    // Boxy Bemo Green body
-    c.fillStyle = '#15803d';
-    c.beginPath(); c.roundRect(-34*s, -48*s, 68*s, 52*s, 10*s); c.fill();
-    c.fillStyle = '#fef08a'; c.fillRect(-34*s, -20*s, 68*s, 6*s); // Classic stripe
+    drawTire(-34*s, 2*s, 13*s, 26*s); drawTire(34*s, 2*s, 13*s, 26*s);
+    c.fillStyle = '#15803d'; c.beginPath(); c.roundRect(-34*s, -48*s, 68*s, 52*s, 10*s); c.fill();
+    c.fillStyle = '#fef08a'; c.fillRect(-34*s, -20*s, 68*s, 6*s);
     c.strokeStyle = '#052e16'; c.lineWidth = 2*s; c.strokeRect(-34*s, -48*s, 68*s, 52*s);
-    // Rear window with Semar silhouette & kuncung
-    c.fillStyle = '#7dd3fc';
-    c.beginPath(); c.roundRect(-22*s, -42*s, 44*s, 18*s, 4*s); c.fill();
+    c.fillStyle = '#7dd3fc'; c.beginPath(); c.roundRect(-22*s, -42*s, 44*s, 18*s, 4*s); c.fill();
     c.fillStyle = '#111827'; c.beginPath(); c.arc(0, -31*s, 9*s, 0, Math.PI*2); c.fill();
-    c.fillStyle = '#f8fafc'; c.beginPath(); c.arc(0, -40*s, 4*s, 0, Math.PI*2); c.fill(); // Kuncung putih Semar
-    // Bumper & taillights
+    c.fillStyle = '#f8fafc'; c.beginPath(); c.arc(0, -40*s, 4*s, 0, Math.PI*2); c.fill();
     c.fillStyle = '#94a3b8'; c.fillRect(-36*s, -4*s, 72*s, 6*s);
     c.fillStyle = '#ef4444'; c.fillRect(-28*s, -12*s, 9*s, 6*s); c.fillRect(19*s, -12*s, 9*s, 6*s);
   }
 
-  // Headlight beams at night
   if (night && opts.isPlayer) {
     const grd = c.createLinearGradient(0, -30*s, 0, -160*s);
-    grd.addColorStop(0, 'rgba(254, 240, 138, 0.28)');
+    grd.addColorStop(0, 'rgba(254, 240, 138, 0.3)');
     grd.addColorStop(1, 'rgba(254, 240, 138, 0)');
     c.fillStyle = grd;
     c.beginPath(); c.moveTo(-25*s, -30*s); c.lineTo(-85*s, -160*s); c.lineTo(85*s, -160*s); c.lineTo(25*s, -30*s); c.fill();
   }
-
   c.restore();
 }
 
@@ -891,7 +942,7 @@ window.addEventListener('blur', () => { if (raceActive) triggerCheatPenalty(); }
 
 // ================= AUTO-RESUME & QUESTION POOL =================
 function getSaveKey() {
-  return `ngp_v2_${roomToken || 'offline'}_${player.name.trim().toLowerCase()}_${player.cls}`;
+  return `ngp_v3_${roomToken || 'offline'}_${player.name.trim().toLowerCase()}_${player.cls}`;
 }
 function saveProgress() {
   try { localStorage.setItem(getSaveKey(), JSON.stringify(player)); } catch(e) {}
@@ -934,8 +985,10 @@ function startOffline() {
     const ch = CHARACTERS[i % CHARACTERS.length];
     aiRacers.push({
       id: 'AI_' + i, name: names[i], cls: 'AI', charId: ch.id,
-      dist: 15 + i * 14, x: (i % 2 === 0 ? -0.45 : 0.45),
-      baseSpeed: 18.8 + Math.random() * 4.0, score: 0, correct: '-', totalAns: '-'
+      dist: 24 + i * 22, x: (i % 2 === 0 ? -0.48 : 0.48),
+      baseSpeed: 18.8 + Math.random() * 3.8,
+      boostTimer: 0, stunTimer: 0,
+      score: 0, correct: '-', totalAns: '-'
     });
   }
   beginRaceWithCountdown();
@@ -960,7 +1013,7 @@ function leaveLobby() {
   showScreen('screenHome');
 }
 
-// ================= MQTT MULTIPLAYER =================
+// ================= MQTT MULTIPLAYER + BUMP SYNC =================
 function connectMQTT(token) {
   if (mqttClient) { try { mqttClient.end(); } catch(e){} }
   const topicBase = `nusantaragp/v1/${token}`;
@@ -968,7 +1021,7 @@ function connectMQTT(token) {
 
   mqttClient.on('connect', () => {
     mqttClient.subscribe(`${topicBase}/#`);
-    if (!isTeacher) publishState('join');
+    if (!isTeacher) publishState();
     else document.getElementById('tStatus').textContent = `✅ Terhubung ke Ruang: ${token} (Siap hingga 40 siswa)`;
   });
 
@@ -979,6 +1032,13 @@ function connectMQTT(token) {
         if (!isTeacher) {
           if (data.cmd === 'START' && !raceActive) { initRaceState(); beginRaceWithCountdown(); }
           else if (data.cmd === 'END' && raceActive) finishRace(true);
+        }
+      } else if (topic.endsWith('/bump')) {
+        // Jika kita ditabrak dari belakang oleh pemain lain -> otomatis melaju lebih kencang!
+        if (!isTeacher && raceActive && data.targetId === myId && !player.finished) {
+          player.turboTimer = Math.max(player.turboTimer, 2.8);
+          sfx.turbo();
+          showToast(`🚀 Ditabrak ${data.by}! Anda melesat lebih kencang!`, 2400);
         }
       } else if (topic.endsWith('/state')) {
         onlinePlayers[data.id] = data;
@@ -1000,29 +1060,75 @@ function publishState() {
   mqttClient.publish(`nusantaragp/v1/${roomToken}/state`, JSON.stringify(payload));
 }
 
-// ================= INIT RACE WORLD =================
+function publishBump(targetId) {
+  if (!mqttClient || !mqttClient.connected || !roomToken) return;
+  mqttClient.publish(`nusantaragp/v1/${roomToken}/bump`, JSON.stringify({ targetId, by: player.name, ts: Date.now() }));
+}
+
+// ================= INIT RACE WORLD (BANYAK KOTAK ? + MULTI-BIOME PROPS) =================
 function initRaceState() {
   player.dist = 0; player.lap = 1; player.x = 0; player.speed = 0;
-  player.turboTimer = 0; player.spinTimer = 0; player.raziaTimer = 60;
+  player.turboTimer = 0; player.spinTimer = 0; player.bumpStunTimer = 0; player.raziaTimer = 60;
   player.score = 0; player.correct = 0; player.totalAns = 0;
   player.violations = 0; player.finished = false;
   particles = [];
+  lastZoneLabel = '';
   loadProgress();
   refillQuestions();
 
+  // PERBANYAK KOTAK SOAL (?): muncul setiap ~185m, kadang berjejer 2-3 kotak ala CTR!
   roadObjects = [];
-  for (let z = 320; z < TOTAL_DIST; z += 500) {
-    roadObjects.push({ z: z, x: (Math.random() - 0.5) * 1.3, type: 'crate', collected: false });
-    for (let c = 1; c <= 3; c++) {
-      roadObjects.push({ z: z + c * 105, x: (Math.random() - 0.5) * 1.35, type: 'coin', collected: false });
+  for (let z = 180; z < TOTAL_DIST; z += 185) {
+    const pattern = Math.floor(Math.random() * 3);
+    if (pattern === 0) {
+      // 2 kotak kiri-kanan
+      roadObjects.push({ z, x: -0.52, type: 'crate', collected: false });
+      roadObjects.push({ z, x: 0.52, type: 'crate', collected: false });
+    } else if (pattern === 1) {
+      // 3 kotak berjejer ala CTR
+      roadObjects.push({ z, x: -0.62, type: 'crate', collected: false });
+      roadObjects.push({ z, x: 0.0,   type: 'crate', collected: false });
+      roadObjects.push({ z, x: 0.62,  type: 'crate', collected: false });
+    } else {
+      // 1 kotak di jalur acak
+      roadObjects.push({ z, x: (Math.random() - 0.5) * 1.25, type: 'crate', collected: false });
     }
+    // Koin emas di antara kotak
+    const coinX = (Math.random() - 0.5) * 1.3;
+    roadObjects.push({ z: z + 65,  x: coinX, type: 'coin', collected: false });
+    roadObjects.push({ z: z + 115, x: coinX, type: 'coin', collected: false });
   }
 
+  // Generate Zone-Aware Indonesian & CTR Props
   roadsideProps = [];
-  const propTypes = ['minimarket', 'pkl', 'parkir', 'warung', 'pisang', 'kelapa', 'tiang'];
-  for (let z = 55; z < TOTAL_DIST + 500; z += 75) {
-    roadsideProps.push({ z, side: -1, type: propTypes[Math.floor(Math.random() * propTypes.length)] });
-    roadsideProps.push({ z: z + 35, side: 1, type: propTypes[Math.floor(Math.random() * propTypes.length)] });
+  for (let z = 45; z < TOTAL_DIST + 400; z += 68) {
+    const seg = getTrackSegment(z);
+    if (seg.zone === 'city') {
+      const types = ['minimarket', 'pkl', 'parkir', 'warung', 'tiang'];
+      roadsideProps.push({ z, side: -1, type: types[Math.floor(Math.random() * types.length)] });
+      roadsideProps.push({ z: z + 30, side: 1, type: types[Math.floor(Math.random() * types.length)] });
+    } else if (seg.zone === 'bridge') {
+      // Tiang & lengkungan jembatan kiri-kanan
+      roadsideProps.push({ z, side: -1, type: 'bridge_pillar' });
+      roadsideProps.push({ z, side: 1,  type: 'bridge_pillar' });
+    } else if (seg.zone === 'tunnel') {
+      // Lengkungan atap & lampu terowongan
+      roadsideProps.push({ z, side: 0, type: 'tunnel_arch' });
+    } else if (seg.zone === 'village') {
+      const types = ['gubuk', 'kelapa', 'pisang', 'pkl'];
+      roadsideProps.push({ z, side: -1, type: types[Math.floor(Math.random() * types.length)] });
+      roadsideProps.push({ z: z + 32, side: 1, type: types[Math.floor(Math.random() * types.length)] });
+    } else if (seg.zone === 'temple') {
+      const types = ['candi', 'stupa', 'kelapa'];
+      roadsideProps.push({ z, side: -1, type: types[Math.floor(Math.random() * types.length)] });
+      roadsideProps.push({ z: z + 30, side: 1, type: types[Math.floor(Math.random() * types.length)] });
+    }
+
+    // Rambu panah tikungan tajam ala CTR di sisi luar tikungan!
+    if (Math.abs(seg.curve) >= 1.3 && seg.zone !== 'tunnel') {
+      const outSide = seg.curve > 0 ? -1 : 1;
+      roadsideProps.push({ z: z + 15, side: outSide, type: seg.curve > 0 ? 'chevron_r' : 'chevron_l' });
+    }
   }
 }
 
@@ -1049,13 +1155,13 @@ function beginRaceWithCountdown() {
     b1.className = 'bulb green'; b2.className = 'bulb green'; b3.className = 'bulb green';
     st.textContent = 'GAS POLL!!'; sfx.go();
     countdownActive = false;
-    player.turboTimer = 1.6; // Mini CTR Start Boost!
+    player.turboTimer = 1.6;
   }, 2650);
   setTimeout(() => { sl.style.display = 'none'; }, 3500);
 
   if (mode === 'online') {
     clearInterval(window._syncInt);
-    window._syncInt = setInterval(() => { if (raceActive) publishState(); }, 1500);
+    window._syncInt = setInterval(() => { if (raceActive) publishState(); }, 1200);
   }
 }
 
@@ -1134,17 +1240,10 @@ function answerQuiz(choice, btnEl) {
     document.getElementById('quizModal').classList.remove('active');
     quizOpen = false;
     lastTime = performance.now();
-  }, 950);
+  }, 900);
 }
 
-// ================= GAME LOOP & PHYSICS =================
-function getRoadCurve(z) {
-  return Math.sin(z * 0.0011) * 0.65 + Math.sin(z * 0.0027) * 0.35;
-}
-function getRoadHill(z) {
-  return Math.sin(z * 0.0017) * 28 + Math.cos(z * 0.0008) * 18;
-}
-
+// ================= GAME LOOP & SOLID COLLISION PHYSICS =================
 function gameLoop(now) {
   if (!raceActive) return;
   const dt = Math.min(0.05, (now - lastTime) / 1000);
@@ -1162,35 +1261,115 @@ function gameLoop(now) {
   animId = requestAnimationFrame(gameLoop);
 }
 
+function spawnBumpSparks() {
+  for (let i = 0; i < 14; i++) {
+    particles.push({
+      x: canvas.width / 2 + (Math.random() - 0.5) * 40,
+      y: canvas.height - 95,
+      vx: (Math.random() - 0.5) * 8,
+      vy: -2 - Math.random() * 5,
+      r: 5 + Math.random() * 4,
+      life: 1,
+      color: i % 2 === 0 ? '#fde047' : '#ef4444'
+    });
+  }
+}
+
 function updatePhysics(dt) {
   const ch = selectedChar;
+  const seg = getTrackSegment(player.dist);
+
+  // Zone change banner
+  if (seg.label !== lastZoneLabel) {
+    lastZoneLabel = seg.label;
+    document.getElementById('hudZone').textContent = seg.label;
+  }
+
+  // Sharp turn warning
+  const tw = document.getElementById('turnWarning');
+  if (seg.turnText) {
+    tw.textContent = seg.turnText;
+    tw.style.display = 'block';
+  } else {
+    tw.style.display = 'none';
+  }
+
+  // Speed calculation
   let targetSpeed = 21.5 * ch.maxSpd;
   if (player.turboTimer > 0) {
     player.turboTimer -= dt;
-    targetSpeed = 29.5 * ch.maxSpd;
+    targetSpeed = 29.8 * ch.maxSpd;
   }
   if (player.spinTimer > 0) {
     player.spinTimer -= dt;
-    targetSpeed = 9.0;
+    targetSpeed = 8.5;
+  }
+  if (player.bumpStunTimer > 0) {
+    player.bumpStunTimer -= dt;
+    targetSpeed = 0; // BERHENTI saat menabrak pemain di depan!
+    player.speed = 0;
   }
   if (keys.brake) targetSpeed *= 0.45;
 
-  if (Math.abs(player.x) > 1.05) {
+  // Off-road slowdown (or bridge railing clamp)
+  if (seg.zone === 'bridge' || seg.zone === 'tunnel') {
+    player.x = Math.max(-0.98, Math.min(0.98, player.x));
+  } else if (Math.abs(player.x) > 1.05) {
     targetSpeed *= (ch.id === 'bima') ? 0.84 : 0.66;
   }
 
-  const accelRate = 13 * ch.accel;
-  if (player.speed < targetSpeed) player.speed = Math.min(targetSpeed, player.speed + accelRate * dt);
-  else player.speed = Math.max(targetSpeed, player.speed - 18 * dt);
+  if (player.bumpStunTimer <= 0) {
+    const accelRate = 13.5 * ch.accel;
+    if (player.speed < targetSpeed) player.speed = Math.min(targetSpeed, player.speed + accelRate * dt);
+    else player.speed = Math.max(targetSpeed, player.speed - 20 * dt);
+  }
 
   player.dist += player.speed * dt;
 
+  // Steering + Stronger centrifugal pull on sharp curves/hairpins
   const curve = getRoadCurve(player.dist);
-  const steerSpeed = 1.72 * ch.turn;
+  const steerSpeed = 1.95 * ch.turn;
   if (keys.left) player.x -= steerSpeed * dt;
   if (keys.right) player.x += steerSpeed * dt;
-  player.x -= curve * (player.speed / 28) * 0.42 * dt;
-  player.x = Math.max(-1.6, Math.min(1.6, player.x));
+  player.x -= curve * (player.speed / 28) * 0.48 * dt;
+  player.x = Math.max(-1.55, Math.min(1.55, player.x));
+
+  // ================= SOLID COLLISION (ANTI-TEMBUS PEMAIN DEPAN) =================
+  const opponents = mode === 'offline' ? aiRacers : Object.values(onlinePlayers).filter(p => p.id !== myId);
+  for (let i = 0; i < opponents.length; i++) {
+    const opp = opponents[i];
+    const dz = opp.dist - player.dist; // positif jika lawan di depan kita
+    const dx = Math.abs((opp.x || 0) - player.x);
+
+    // 1. Kita menabrak lawan di depan (tidak bisa menembus!)
+    if (dz > -2 && dz < 14 && dx < 0.42 && player.bumpStunTimer <= 0) {
+      player.dist = Math.max(0, opp.dist - 14.5); // Tahan tepat di belakang, tidak menembus!
+      player.speed = 0;
+      player.turboTimer = 0;
+      player.bumpStunTimer = 0.85; // Berhenti sejenak
+      sfx.bump();
+      spawnBumpSparks();
+      showToast(`💥 TABRAK ${opp.name}! Anda berhenti & lawan melesat!`, 2000);
+
+      if (mode === 'offline') {
+        opp.boostTimer = 2.6; // Lawan yang ditabrak melaju lebih kencang!
+        opp.dist += 6;
+      } else {
+        publishBump(opp.id);
+      }
+      break;
+    }
+
+    // 2. Di mode Offline, jika AI menabrak kita dari belakang -> AI berhenti, kita melesat!
+    if (mode === 'offline' && dz < -2 && dz > -14 && dx < 0.42 && opp.stunTimer <= 0) {
+      opp.dist = Math.max(0, player.dist - 14.5);
+      opp.stunTimer = 1.1;
+      player.turboTimer = Math.max(player.turboTimer, 2.4);
+      sfx.turbo();
+      spawnBumpSparks();
+      showToast(`🚀 Ditabrak ${opp.name}! Anda melaju lebih kencang!`, 2000);
+    }
+  }
 
   // Exhaust smoke particles
   if (globalTick % 3 === 0 && player.speed > 5) {
@@ -1243,14 +1422,25 @@ function updatePhysics(dt) {
     }
   }
 
-  // AI Update
+  // Update AI in Offline Mode (dengan boostTimer & stunTimer)
   if (mode === 'offline') {
     aiRacers.forEach(ai => {
-      const diff = player.dist - ai.dist;
-      const rubber = Math.max(-2.5, Math.min(3.2, diff * 0.008));
-      ai.dist = Math.min(TOTAL_DIST, ai.dist + (ai.baseSpeed + rubber) * dt);
-      ai.x += Math.sin(ai.dist * 0.012 + ai.baseSpeed) * 0.35 * dt;
-      ai.x = Math.max(-0.85, Math.min(0.85, ai.x));
+      if (ai.stunTimer > 0) {
+        ai.stunTimer -= dt;
+        return; // AI berhenti sejenak saat menabrak
+      }
+      let spd = ai.baseSpeed;
+      if (ai.boostTimer > 0) {
+        ai.boostTimer -= dt;
+        spd = 31.0; // Melaju lebih kencang saat ditabrak dari belakang
+      } else {
+        const diff = player.dist - ai.dist;
+        const rubber = Math.max(-2.5, Math.min(3.4, diff * 0.008));
+        spd += rubber;
+      }
+      ai.dist = Math.min(TOTAL_DIST, ai.dist + spd * dt);
+      ai.x += Math.sin(ai.dist * 0.011 + ai.baseSpeed) * 0.38 * dt;
+      ai.x = Math.max(-0.82, Math.min(0.82, ai.x));
     });
   }
 }
@@ -1291,17 +1481,20 @@ function updateHUD() {
 
   const itemBox = document.getElementById('hudItemBox');
   const itemLbl = document.getElementById('hudItemLabel');
-  if (player.turboTimer > 0) {
+  itemBox.classList.remove('turbo', 'bump');
+  if (player.bumpStunTimer > 0) {
+    itemBox.textContent = '💥';
+    itemBox.classList.add('bump');
+    itemLbl.textContent = 'TABRAKAN!';
+  } else if (player.turboTimer > 0) {
     itemBox.textContent = '🔥';
     itemBox.classList.add('turbo');
     itemLbl.textContent = `TURBO ${player.turboTimer.toFixed(1)}s`;
   } else if (player.spinTimer > 0) {
     itemBox.textContent = '💫';
-    itemBox.classList.remove('turbo');
     itemLbl.textContent = 'MOGOK!';
   } else {
     itemBox.textContent = '📦';
-    itemBox.classList.remove('turbo');
     itemLbl.textContent = 'TABRAK KOTAK ?';
   }
 }
@@ -1316,12 +1509,10 @@ function drawSpeedGauge() {
   const maxSpd = 32;
   const ratio = Math.min(1, player.speed / maxSpd);
 
-  // Dark backing arc
   gCtx.lineWidth = 22; gCtx.lineCap = 'round';
   gCtx.strokeStyle = 'rgba(15,23,42,0.88)';
   gCtx.beginPath(); gCtx.arc(cx, cy, r, Math.PI * 0.92, Math.PI * 1.98); gCtx.stroke();
 
-  // Colored CTR Boost Bar (Green -> Yellow -> Red / Blue Turbo)
   const grad = gCtx.createLinearGradient(cx - r, cy, cx + r, cy - r);
   if (player.turboTimer > 0) {
     grad.addColorStop(0, '#38bdf8'); grad.addColorStop(0.5, '#facc15'); grad.addColorStop(1, '#ef4444');
@@ -1333,7 +1524,6 @@ function drawSpeedGauge() {
   const endAng = Math.PI * 0.92 + ratio * (Math.PI * 1.06);
   gCtx.beginPath(); gCtx.arc(cx, cy, r, Math.PI * 0.92, endAng); gCtx.stroke();
 
-  // Digital Speed
   const kmh = Math.round(player.speed * 3.4);
   gCtx.fillStyle = player.turboTimer > 0 ? '#38bdf8' : '#fde047';
   gCtx.font = 'italic 900 44px Impact, Arial Black, sans-serif';
@@ -1344,49 +1534,47 @@ function drawSpeedGauge() {
 
   gCtx.fillStyle = '#fff';
   gCtx.font = '900 16px Impact, sans-serif';
-  gCtx.strokeWidth = 3;
   gCtx.fillText(player.turboTimer > 0 ? 'TURBO!!' : 'KM/J', cx, cy + 16);
 }
 
-// ================= CTR MINIMAP =================
+// ================= CTR TRACK-ACCURATE MINIMAP =================
 const mCanvas = document.getElementById('minimapCanvas');
 const mCtx = mCanvas.getContext('2d');
 function drawMinimap() {
   const W = mCanvas.width, H = mCanvas.height;
   mCtx.clearRect(0, 0, W, H);
-  const cx = W / 2, cy = H / 2, r = W * 0.36;
+  const cx = W / 2, cy = H / 2, rad = W * 0.42;
 
-  // Circuit loop shape
-  mCtx.strokeStyle = '#94a3b8'; mCtx.lineWidth = 10;
+  mCtx.lineWidth = 8; mCtx.lineCap = 'round'; mCtx.lineJoin = 'round';
+  mCtx.strokeStyle = '#64748b';
   mCtx.beginPath();
-  for (let a = 0; a <= Math.PI * 2 + 0.1; a += 0.1) {
-    const rr = r + Math.sin(a * 3) * 8;
-    const px = cx + Math.cos(a - Math.PI/2) * rr;
-    const py = cy + Math.sin(a - Math.PI/2) * rr;
-    if (a === 0) mCtx.moveTo(px, py); else mCtx.lineTo(px, py);
-  }
-  mCtx.closePath(); mCtx.stroke();
+  MINIMAP_PTS.forEach((p, idx) => {
+    const px = cx + p.nx * rad, py = cy + p.ny * rad;
+    if (idx === 0) mCtx.moveTo(px, py); else mCtx.lineTo(px, py);
+  });
+  mCtx.stroke();
 
-  // Start line tick
-  mCtx.fillStyle = '#fff'; mCtx.fillRect(cx - 3, cy - r - 6, 6, 12);
+  // Start point marker
+  const p0 = MINIMAP_PTS[0];
+  mCtx.fillStyle = '#fff';
+  mCtx.fillRect(cx + p0.nx * rad - 4, cy + p0.ny * rad - 4, 8, 8);
 
   function dotAt(dist, color, size) {
-    const frac = (dist % LAP_LENGTH) / LAP_LENGTH;
-    const a = frac * Math.PI * 2;
-    const rr = r + Math.sin(a * 3) * 8;
-    const px = cx + Math.cos(a - Math.PI/2) * rr;
-    const py = cy + Math.sin(a - Math.PI/2) * rr;
+    const frac = ((dist % LAP_LENGTH) + LAP_LENGTH) % LAP_LENGTH / LAP_LENGTH;
+    const idx = Math.min(MINIMAP_PTS.length - 1, Math.floor(frac * MINIMAP_PTS.length));
+    const p = MINIMAP_PTS[idx];
+    const px = cx + p.nx * rad, py = cy + p.ny * rad;
     mCtx.fillStyle = color;
     mCtx.beginPath(); mCtx.arc(px, py, size, 0, Math.PI * 2); mCtx.fill();
     mCtx.strokeStyle = '#000'; mCtx.lineWidth = 2; mCtx.stroke();
   }
 
   const opps = mode === 'offline' ? aiRacers : Object.values(onlinePlayers).filter(p => p.id !== myId);
-  opps.forEach(o => dotAt(o.dist, '#38bdf8', 5));
-  dotAt(player.dist, '#fde047', 7.5);
+  opps.forEach(o => dotAt(o.dist, '#38bdf8', 4.5));
+  dotAt(player.dist, '#fde047', 7);
 }
 
-// ================= PSEUDO-3D CANVAS RENDERER =================
+// ================= PSEUDO-3D MULTI-BIOME RENDERER =================
 const canvas = document.getElementById('raceCanvas');
 const ctx = canvas.getContext('2d');
 function resizeCanvas() { canvas.width = window.innerWidth; canvas.height = window.innerHeight; }
@@ -1395,102 +1583,111 @@ resizeCanvas();
 
 function renderPseudo3D() {
   const W = canvas.width, H = canvas.height;
-  const hillShift = getRoadHill(player.dist) * 0.45;
+  const hillShift = getRoadHill(player.dist) * 0.5;
   const horizon = Math.floor(H * 0.43 + hillShift);
   const theme = LAP_THEMES[(player.lap - 1) % 4];
+  const curSeg = getTrackSegment(player.dist);
+  const inTunnel = curSeg.zone === 'tunnel';
 
-  // Camera shake on Turbo
   ctx.save();
-  if (player.turboTimer > 0 && !quizOpen) {
-    ctx.translate((Math.random() - 0.5) * 4, (Math.random() - 0.5) * 3);
+  if ((player.turboTimer > 0 || player.bumpStunTimer > 0.5) && !quizOpen) {
+    ctx.translate((Math.random() - 0.5) * 5, (Math.random() - 0.5) * 4);
   }
 
-  // 1. Rich Skybox
-  const skyGrad = ctx.createLinearGradient(0, 0, 0, horizon);
-  skyGrad.addColorStop(0, theme.skyTop);
-  skyGrad.addColorStop(0.65, theme.skyMid);
-  skyGrad.addColorStop(1, theme.skyBot);
-  ctx.fillStyle = skyGrad;
-  ctx.fillRect(0, 0, W, horizon + 4);
-
-  // Stars at night / Fluffy Clouds in day
-  if (theme.night) {
-    ctx.fillStyle = '#fff';
-    for (let i = 0; i < 35; i++) {
-      const sx = ((i * 197 + 50) % W);
-      const sy = ((i * 89 + 20) % Math.max(20, horizon - 30));
-      ctx.fillRect(sx, sy, 2.5, 2.5);
-    }
+  // 1. Skybox OR Dark Tunnel Ceiling
+  if (inTunnel) {
+    ctx.fillStyle = '#09090b';
+    ctx.fillRect(0, 0, W, horizon + 6);
+    // Tunnel ceiling glow
+    const tg = ctx.createRadialGradient(W/2, horizon, 10, W/2, horizon, W*0.6);
+    tg.addColorStop(0, '#27272a'); tg.addColorStop(1, '#09090b');
+    ctx.fillStyle = tg; ctx.fillRect(0, 0, W, horizon + 6);
   } else {
-    ctx.fillStyle = 'rgba(255,255,255,0.72)';
-    for (let i = 0; i < 6; i++) {
-      const cx = ((i * 290 - player.dist * 0.08) % (W + 240) + (W + 240)) % (W + 240) - 120;
-      const cy = 48 + (i % 3) * 34;
-      ctx.beginPath();
-      ctx.arc(cx, cy, 26, 0, Math.PI*2); ctx.arc(cx+22, cy-8, 30, 0, Math.PI*2); ctx.arc(cx+48, cy, 22, 0, Math.PI*2);
-      ctx.fill();
+    const skyGrad = ctx.createLinearGradient(0, 0, 0, horizon);
+    skyGrad.addColorStop(0, theme.skyTop);
+    skyGrad.addColorStop(0.65, theme.skyMid);
+    skyGrad.addColorStop(1, theme.skyBot);
+    ctx.fillStyle = skyGrad;
+    ctx.fillRect(0, 0, W, horizon + 6);
+
+    if (theme.night) {
+      ctx.fillStyle = '#fff';
+      for (let i = 0; i < 35; i++) {
+        ctx.fillRect((i * 197 + 50) % W, (i * 89 + 20) % Math.max(20, horizon - 30), 2.5, 2.5);
+      }
+    } else {
+      ctx.fillStyle = 'rgba(255,255,255,0.72)';
+      for (let i = 0; i < 6; i++) {
+        const cx = ((i * 290 - player.dist * 0.08) % (W + 240) + (W + 240)) % (W + 240) - 120;
+        const cy = 48 + (i % 3) * 34;
+        ctx.beginPath();
+        ctx.arc(cx, cy, 26, 0, Math.PI*2); ctx.arc(cx+22, cy-8, 30, 0, Math.PI*2); ctx.arc(cx+48, cy, 22, 0, Math.PI*2);
+        ctx.fill();
+      }
     }
+
+    const sunX = W * 0.78, sunY = Math.max(45, horizon * 0.34);
+    const sunGrad = ctx.createRadialGradient(sunX, sunY, 8, sunX, sunY, 62);
+    sunGrad.addColorStop(0, '#fef9c3');
+    sunGrad.addColorStop(0.45, theme.night ? 'rgba(254,240,138,0.55)' : 'rgba(250,204,21,0.75)');
+    sunGrad.addColorStop(1, 'rgba(250,204,21,0)');
+    ctx.fillStyle = sunGrad;
+    ctx.beginPath(); ctx.arc(sunX, sunY, 62, 0, Math.PI*2); ctx.fill();
+
+    // Parallax Mountains
+    ctx.fillStyle = theme.mtn1;
+    ctx.beginPath(); ctx.moveTo(0, horizon);
+    for (let x = 0; x <= W + 60; x += 40) {
+      const h = 42 + Math.sin(x * 0.008 + player.dist * 0.00025) * 34 + Math.cos(x * 0.02) * 14;
+      ctx.lineTo(x, horizon - h);
+    }
+    ctx.lineTo(W, horizon); ctx.fill();
+
+    ctx.fillStyle = theme.mtn2;
+    ctx.beginPath(); ctx.moveTo(0, horizon);
+    for (let x = 0; x <= W + 60; x += 35) {
+      const h = 22 + Math.sin(x * 0.014 + player.dist * 0.0005 + 2) * 18;
+      ctx.lineTo(x, horizon - h);
+    }
+    ctx.lineTo(W, horizon); ctx.fill();
   }
 
-  // Sun / Moon with Glow
-  const sunX = W * 0.78, sunY = Math.max(45, horizon * 0.34);
-  const sunGrad = ctx.createRadialGradient(sunX, sunY, 8, sunX, sunY, 62);
-  sunGrad.addColorStop(0, '#fef9c3');
-  sunGrad.addColorStop(0.45, theme.night ? 'rgba(254,240,138,0.55)' : 'rgba(250,204,21,0.75)');
-  sunGrad.addColorStop(1, 'rgba(250,204,21,0)');
-  ctx.fillStyle = sunGrad;
-  ctx.beginPath(); ctx.arc(sunX, sunY, 62, 0, Math.PI*2); ctx.fill();
-
-  // Layered Parallax Indonesian Mountains (Volcanoes)
-  ctx.fillStyle = theme.mtn1;
-  ctx.beginPath(); ctx.moveTo(0, horizon);
-  for (let x = 0; x <= W + 60; x += 40) {
-    const h = 42 + Math.sin(x * 0.008 + player.dist * 0.00025) * 34 + Math.cos(x * 0.02) * 14;
-    ctx.lineTo(x, horizon - h);
-  }
-  ctx.lineTo(W, horizon); ctx.fill();
-
-  ctx.fillStyle = theme.mtn2;
-  ctx.beginPath(); ctx.moveTo(0, horizon);
-  for (let x = 0; x <= W + 60; x += 35) {
-    const h = 22 + Math.sin(x * 0.014 + player.dist * 0.0005 + 2) * 18;
-    ctx.lineTo(x, horizon - h);
-  }
-  ctx.lineTo(W, horizon); ctx.fill();
-
-  // 2. Pseudo-3D Road Strips
+  // 2. Pseudo-3D Road Strips (Zone-aware per depth strip!)
   const curve = getRoadCurve(player.dist);
   for (let y = horizon; y < H; y += 2) {
     const p = (y - horizon) / (H - horizon);
     const z = 12 / (p + 0.04);
     const worldZ = player.dist + z;
+    const stripSeg = getTrackSegment(worldZ);
+    const pal = ZONE_PALETTES[stripSeg.zone];
     const stripe = Math.floor(worldZ / 16) % 2;
 
-    ctx.fillStyle = stripe ? theme.grass1 : theme.grass2;
+    // Off-road ground (Grass / Water under bridge / Sawah / Dark Tunnel / Stone)
+    ctx.fillStyle = stripe ? pal.off1 : pal.off2;
     ctx.fillRect(0, y, W, 2);
 
     const roadW = W * (0.06 + p * 0.82);
-    const curveShift = curve * Math.pow(1 - p, 2) * W * 0.42;
+    const curveShift = curve * Math.pow(1 - p, 2) * W * 0.44;
     const playerShift = -player.x * p * W * 0.36;
     const cx = W / 2 + curveShift + playerShift;
 
-    // Shoulder / Trotoar
+    // Shoulder / Guardrail base
     const shoulderW = roadW * 1.18;
-    ctx.fillStyle = stripe ? '#94a3b8' : '#64748b';
+    ctx.fillStyle = stripe ? pal.shoulder1 : pal.shoulder2;
     ctx.fillRect(cx - shoulderW / 2, y, shoulderW, 2);
 
-    // CTR Red-White Rumble Curbs
+    // Rumble Curbs
     const rumbleW = roadW * 1.09;
-    ctx.fillStyle = stripe ? theme.curb1 : theme.curb2;
+    ctx.fillStyle = stripe ? pal.curb1 : pal.curb2;
     ctx.fillRect(cx - rumbleW / 2, y, rumbleW, 2);
 
-    // Asphalt
-    ctx.fillStyle = stripe ? theme.road1 : theme.road2;
+    // Road Surface
+    ctx.fillStyle = stripe ? pal.road1 : pal.road2;
     ctx.fillRect(cx - roadW / 2, y, roadW, 2);
 
-    // Center & Lane Lines
+    // Center Dashed Line
     if (stripe) {
-      ctx.fillStyle = '#fde047';
+      ctx.fillStyle = pal.line;
       const lineW = Math.max(2, roadW * 0.022);
       ctx.fillRect(cx - lineW / 2, y, lineW, 2);
     }
@@ -1503,11 +1700,11 @@ function renderPseudo3D() {
     if (p <= 0 || p > 1.15) return null;
     const y = horizon + p * (H - horizon);
     const roadW = W * (0.06 + p * 0.82);
-    const curveShift = curve * Math.pow(1 - p, 2) * W * 0.42;
+    const curveShift = curve * Math.pow(1 - p, 2) * W * 0.44;
     const playerShift = -player.x * p * W * 0.36;
     const cx = W / 2 + curveShift + playerShift;
     const sx = cx + roadX * (roadW * 0.45);
-    return { x: sx, y, scale: p * (W / 380), dz };
+    return { x: sx, y, scale: p * (W / 380), dz, roadW };
   }
 
   // 3. Collect & Sort Sprites (Far -> Near)
@@ -1519,22 +1716,23 @@ function renderPseudo3D() {
 
   for (let i = 0; i < roadsideProps.length; i++) {
     const pr = roadsideProps[i];
-    if (pr.z > player.dist + 4 && pr.z < player.dist + 230) {
-      const pt = project(pr.z, pr.side * 1.62);
+    if (pr.z > player.dist + 4 && pr.z < player.dist + 235) {
+      const rx = pr.type === 'tunnel_arch' ? 0 : (pr.type === 'bridge_pillar' ? pr.side * 1.24 : pr.side * 1.58);
+      const pt = project(pr.z, rx);
       if (pt) drawList.push({ ...pt, kind: 'prop', propType: pr.type, side: pr.side });
     }
   }
 
   for (let i = 0; i < roadObjects.length; i++) {
     const o = roadObjects[i];
-    if (!o.collected && o.z > player.dist + 4 && o.z < player.dist + 220) {
+    if (!o.collected && o.z > player.dist + 4 && o.z < player.dist + 225) {
       const pt = project(o.z, o.x);
       if (pt) drawList.push({ ...pt, kind: o.type });
     }
   }
 
   let opps = mode === 'offline' ? aiRacers : Object.values(onlinePlayers).filter(p => p.id !== myId);
-  opps = opps.filter(o => o.dist > player.dist + 4 && o.dist < player.dist + 220).slice(0, 8);
+  opps = opps.filter(o => o.dist > player.dist + 3.5 && o.dist < player.dist + 225).slice(0, 8);
   opps.forEach(o => {
     const pt = project(o.dist, o.x || 0);
     if (pt) drawList.push({ ...pt, kind: 'racer', racer: o });
@@ -1544,14 +1742,14 @@ function renderPseudo3D() {
 
   drawList.forEach(item => {
     const s = item.scale;
-    if (item.kind === 'prop') drawIndonesianProp(item.x, item.y, s, item.propType, theme.night);
+    if (item.kind === 'prop') drawBiomeProp(item.x, item.y, s, item.propType, theme.night || inTunnel, item.roadW);
     else if (item.kind === 'crate') drawCTRCrate(item.x, item.y, s);
     else if (item.kind === 'coin') drawGoldCoin(item.x, item.y, s);
     else if (item.kind === 'gapura') drawGapura17(item.x, item.y, s);
-    else if (item.kind === 'racer') drawOpponentRacer(item.x, item.y, s, item.racer, theme.night);
+    else if (item.kind === 'racer') drawOpponentRacer(item.x, item.y, s, item.racer, theme.night || inTunnel);
   });
 
-  // 4. Exhaust Particles
+  // 4. Particles
   for (let i = particles.length - 1; i >= 0; i--) {
     const pt = particles[i];
     pt.x += pt.vx; pt.y += pt.vy; pt.r += 0.25; pt.life -= 0.04;
@@ -1562,26 +1760,25 @@ function renderPseudo3D() {
   }
   ctx.globalAlpha = 1;
 
-  // 5. Player Detailed Vehicle
+  // 5. Player Vehicle
   const pScale = Math.min(W, H) / 360;
   const bounce = Math.sin(player.dist * 0.65) * 2.5;
   drawVehicleSprite(ctx, selectedChar.id, W / 2, H - 72 + bounce, pScale, {
-    tilt: keys.left ? -0.11 : (keys.right ? 0.11 : 0),
+    tilt: keys.left ? -0.12 : (keys.right ? 0.12 : 0),
     spin: player.spinTimer,
     turbo: player.turboTimer > 0,
     dist: player.dist,
-    night: theme.night,
+    night: theme.night || inTunnel,
     isPlayer: true
   });
 
-  // 6. Anime/CTR Speed Lines during Turbo
+  // 6. Turbo Speed Lines
   if (player.turboTimer > 0) {
     ctx.strokeStyle = 'rgba(255,255,255,0.35)';
     ctx.lineWidth = 2;
     for (let i = 0; i < 16; i++) {
       const ang = (i / 16) * Math.PI * 2 + globalTick * 0.05;
-      const r1 = Math.min(W, H) * 0.36;
-      const r2 = Math.max(W, H) * 0.72;
+      const r1 = Math.min(W, H) * 0.36, r2 = Math.max(W, H) * 0.72;
       ctx.beginPath();
       ctx.moveTo(W/2 + Math.cos(ang)*r1, H/2 + Math.sin(ang)*r1);
       ctx.lineTo(W/2 + Math.cos(ang)*r2, H/2 + Math.sin(ang)*r2);
@@ -1592,46 +1789,119 @@ function renderPseudo3D() {
   ctx.restore();
 }
 
-// ================= DETAILED INDONESIAN ROADSIDE SCENERY =================
-function drawIndonesianProp(x, y, s, type, night) {
+// ================= MULTI-BIOME CTR & INDONESIAN SCENERY =================
+function drawBiomeProp(x, y, s, type, night, roadW) {
   ctx.save();
   ctx.translate(x, y);
-  // Ground shadow
+
+  if (type === 'tunnel_arch') {
+    // Lengkungan Terowongan Gunung + Lampu Neon Oranye di Atap
+    const rw = (roadW || 240 * s) * 0.64;
+    const ah = rw * 0.72;
+    ctx.strokeStyle = '#3f3f46';
+    ctx.lineWidth = Math.max(4, 24 * s);
+    ctx.beginPath();
+    ctx.arc(0, -ah * 0.18, rw, Math.PI, 0);
+    ctx.stroke();
+    ctx.strokeStyle = '#52525b';
+    ctx.lineWidth = Math.max(2, 6 * s);
+    ctx.beginPath();
+    ctx.arc(0, -ah * 0.18, rw * 0.94, Math.PI, 0);
+    ctx.stroke();
+    // Lampu terowongan menyala di puncak lengkungan
+    ctx.fillStyle = '#fde047';
+    ctx.fillRect(-16*s, -ah * 0.18 - rw + 6*s, 32*s, 8*s);
+    const lg = ctx.createRadialGradient(0, -ah*0.18 - rw + 10*s, 2, 0, -ah*0.18 - rw + 10*s, 45*s);
+    lg.addColorStop(0, 'rgba(253,224,71,0.45)'); lg.addColorStop(1, 'rgba(253,224,71,0)');
+    ctx.fillStyle = lg;
+    ctx.beginPath(); ctx.arc(0, -ah*0.18 - rw + 10*s, 45*s, 0, Math.PI*2); ctx.fill();
+    ctx.restore();
+    return;
+  }
+
+  if (type === 'bridge_pillar') {
+    // Tiang Jembatan Merah ala Ampera/Suramadu + Pagar Pembatas
+    ctx.fillStyle = '#b91c1c';
+    ctx.fillRect(-10*s, -125*s, 20*s, 125*s);
+    ctx.fillStyle = '#ef4444';
+    ctx.fillRect(-14*s, -45*s, 28*s, 10*s);
+    ctx.fillStyle = '#fde047';
+    ctx.beginPath(); ctx.arc(0, -125*s, 6*s, 0, Math.PI*2); ctx.fill();
+    ctx.restore();
+    return;
+  }
+
+  if (type === 'chevron_r' || type === 'chevron_l') {
+    // Papan Panah Tikungan Tajam Berkedip (CTR Style!)
+    const w = 52 * s, h = 42 * s;
+    ctx.fillStyle = '#475569'; ctx.fillRect(-4*s, -h - 24*s, 8*s, h + 24*s);
+    const blink = Math.floor(globalTick / 10) % 2 === 0;
+    ctx.fillStyle = blink ? '#facc15' : '#f97316';
+    ctx.fillRect(-w/2, -h - 24*s, w, h);
+    ctx.strokeStyle = '#000'; ctx.lineWidth = Math.max(1.5, 3*s);
+    ctx.strokeRect(-w/2, -h - 24*s, w, h);
+    ctx.fillStyle = '#000';
+    ctx.font = `900 ${Math.max(10, Math.floor(24*s))}px Impact, sans-serif`;
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText(type === 'chevron_r' ? '>>>' : '<<<', 0, -h/2 - 24*s);
+    ctx.restore();
+    return;
+  }
+
+  // Ground shadow for regular roadside props
   ctx.fillStyle = 'rgba(0,0,0,0.28)';
   ctx.beginPath(); ctx.ellipse(0, 0, 42*s, 8*s, 0, 0, Math.PI*2); ctx.fill();
 
-  if (type === 'minimarket') {
+  if (type === 'candi') {
+    // Candi Batu Nusantara bertingkat
+    const w = 110 * s, h = 115 * s;
+    ctx.fillStyle = '#57534e';
+    ctx.fillRect(-w*0.5, -h*0.32, w, h*0.32);
+    ctx.fillStyle = '#78716c';
+    ctx.fillRect(-w*0.38, -h*0.62, w*0.76, h*0.32);
+    ctx.fillStyle = '#57534e';
+    ctx.fillRect(-w*0.24, -h*0.84, w*0.48, h*0.24);
+    ctx.beginPath(); ctx.moveTo(-w*0.18, -h*0.84); ctx.lineTo(0, -h*1.12); ctx.lineTo(w*0.18, -h*0.84); ctx.closePath(); ctx.fill();
+    // Pintu candi
+    ctx.fillStyle = '#1c1917'; ctx.fillRect(-w*0.12, -h*0.42, w*0.24, h*0.42);
+  } else if (type === 'stupa') {
+    // Stupa Borobudur
+    const r = 34 * s;
+    ctx.fillStyle = '#78716c';
+    ctx.fillRect(-r*1.1, -14*s, r*2.2, 14*s);
+    ctx.beginPath(); ctx.arc(0, -14*s, r, Math.PI, 0); ctx.fill();
+    ctx.fillStyle = '#57534e';
+    ctx.fillRect(-6*s, -14*s - r - 22*s, 12*s, 24*s);
+  } else if (type === 'gubuk') {
+    // Gubuk Sawah / Saung Bambu
+    const w = 96 * s, h = 72 * s;
+    ctx.fillStyle = '#78350f';
+    ctx.fillRect(-w*0.4, -h*0.55, 8*s, h*0.55); ctx.fillRect(w*0.32, -h*0.55, 8*s, h*0.55);
+    ctx.fillStyle = '#d97706'; ctx.fillRect(-w*0.45, -h*0.32, w*0.9, 10*s);
+    ctx.fillStyle = '#92400e';
+    ctx.beginPath(); ctx.moveTo(-w*0.56, -h*0.52); ctx.lineTo(0, -h*1.05); ctx.lineTo(w*0.56, -h*0.52); ctx.closePath(); ctx.fill();
+  } else if (type === 'minimarket') {
     const w = 135 * s, h = 92 * s;
     ctx.fillStyle = '#e2e8f0'; ctx.fillRect(-w/2, -h, w, h);
     ctx.strokeStyle = '#334155'; ctx.lineWidth = Math.max(1, 2*s); ctx.strokeRect(-w/2, -h, w, h);
-    // Iconic Red-Blue-Yellow Fascia
     ctx.fillStyle = '#dc2626'; ctx.fillRect(-w/2 - 3*s, -h - 4*s, w + 6*s, h * 0.16);
     ctx.fillStyle = '#2563eb'; ctx.fillRect(-w/2 - 3*s, -h - 4*s + h*0.16, w + 6*s, h * 0.13);
     ctx.fillStyle = '#facc15'; ctx.fillRect(-w/2 - 3*s, -h - 4*s + h*0.29, w + 6*s, h * 0.09);
-    // Glass doors & interior glow
     ctx.fillStyle = night ? '#fef08a' : '#7dd3fc';
     ctx.fillRect(-w*0.38, -h*0.54, w*0.76, h*0.54);
     ctx.strokeStyle = '#1e293b'; ctx.strokeRect(-w*0.38, -h*0.54, w*0.76, h*0.54);
-    ctx.beginPath(); ctx.moveTo(0, -h*0.54); ctx.lineTo(0, 0); ctx.stroke();
-    // Signboard text
     if (s > 0.32) {
       ctx.fillStyle = '#fff'; ctx.font = `900 ${Math.floor(11*s)}px sans-serif`; ctx.textAlign = 'center';
       ctx.fillText('MINIMARKET', 0, -h + h*0.11);
     }
   } else if (type === 'pkl') {
-    // Gerobak Bakso / Mie Ayam + Payung
     const w = 78 * s, h = 68 * s;
-    // Payung PKL
     ctx.strokeStyle = '#64748b'; ctx.lineWidth = 3*s;
     ctx.beginPath(); ctx.moveTo(0, -h*0.7); ctx.lineTo(0, -h*1.25); ctx.stroke();
-    ctx.fillStyle = '#ef4444';
-    ctx.beginPath(); ctx.arc(0, -h*1.12, 34*s, Math.PI, 0); ctx.fill();
-    ctx.fillStyle = '#f8fafc';
-    ctx.beginPath(); ctx.arc(0, -h*1.12, 16*s, Math.PI, 0); ctx.fill();
-    // Badan Gerobak Biru + Etalase Kaca
+    ctx.fillStyle = '#ef4444'; ctx.beginPath(); ctx.arc(0, -h*1.12, 34*s, Math.PI, 0); ctx.fill();
+    ctx.fillStyle = '#f8fafc'; ctx.beginPath(); ctx.arc(0, -h*1.12, 16*s, Math.PI, 0); ctx.fill();
     ctx.fillStyle = '#1d4ed8'; ctx.fillRect(-w/2, -h*0.85, w, h*0.65);
     ctx.fillStyle = '#bae6fd'; ctx.fillRect(-w*0.42, -h*0.78, w*0.84, h*0.32);
-    ctx.fillStyle = '#f59e0b'; ctx.fillRect(-w*0.32, -h*0.66, 12*s, 10*s); // Mangkok
     ctx.fillStyle = '#78350f'; ctx.fillRect(-w/2 - 4*s, -h*0.3, w + 8*s, h*0.14);
     ctx.fillStyle = '#111827';
     ctx.beginPath(); ctx.arc(-w*0.32, -8*s, 9*s, 0, Math.PI*2); ctx.arc(w*0.32, -8*s, 9*s, 0, Math.PI*2); ctx.fill();
@@ -1640,24 +1910,19 @@ function drawIndonesianProp(x, y, s, type, night) {
       ctx.fillText('BAKSO', 0, -h*0.36);
     }
   } else if (type === 'parkir') {
-    // Tukang Parkir Rompi Oranye + Peluit + Plang P
     const h = 58 * s;
-    // Plang P
     ctx.fillStyle = '#64748b'; ctx.fillRect(16*s, -h*1.1, 4*s, h*1.1);
     ctx.fillStyle = '#2563eb'; ctx.beginPath(); ctx.arc(18*s, -h*1.12, 11*s, 0, Math.PI*2); ctx.fill();
     ctx.fillStyle = '#fff'; ctx.font = `900 ${Math.max(8, Math.floor(13*s))}px sans-serif`; ctx.textAlign = 'center';
     ctx.fillText('P', 18*s, -h*1.04);
-    // Orang
     ctx.fillStyle = '#1e293b'; ctx.fillRect(-8*s, -h*0.42, 7*s, h*0.42); ctx.fillRect(1*s, -h*0.42, 7*s, h*0.42);
     ctx.fillStyle = '#f97316'; ctx.beginPath(); ctx.roundRect(-12*s, -h*0.84, 24*s, h*0.46, 4*s); ctx.fill();
-    ctx.fillStyle = '#fde047'; ctx.fillRect(-12*s, -h*0.66, 24*s, 4*s); // Strip reflektif
+    ctx.fillStyle = '#fde047'; ctx.fillRect(-12*s, -h*0.66, 24*s, 4*s);
     ctx.fillStyle = '#fed7aa'; ctx.beginPath(); ctx.arc(0, -h*0.98, 9*s, 0, Math.PI*2); ctx.fill();
-    ctx.fillStyle = '#1e3a8a'; ctx.beginPath(); ctx.arc(0, -h*1.02, 9.5*s, Math.PI, 0); ctx.fill(); // Topi
-    // Tangan melambai
+    ctx.fillStyle = '#1e3a8a'; ctx.beginPath(); ctx.arc(0, -h*1.02, 9.5*s, Math.PI, 0); ctx.fill();
     ctx.strokeStyle = '#f97316'; ctx.lineWidth = 5*s;
     ctx.beginPath(); ctx.moveTo(-12*s, -h*0.75); ctx.lineTo(-22*s, -h*0.95 + Math.sin(globalTick*0.18)*6*s); ctx.stroke();
   } else if (type === 'warung') {
-    // Warung Tenda Pecel Lele
     const w = 110 * s, h = 74 * s;
     ctx.fillStyle = '#ea580c'; ctx.fillRect(-w/2, -h, w, h*0.36);
     ctx.fillStyle = '#fef08a'; ctx.fillRect(-w*0.46, -h*0.64, w*0.92, h*0.64);
@@ -1667,7 +1932,6 @@ function drawIndonesianProp(x, y, s, type, night) {
       ctx.fillText('PECEL LELE', 0, -h*0.32);
     }
   } else if (type === 'kelapa' || type === 'pisang') {
-    // Pohon Kelapa / Pisang Tropis
     ctx.fillStyle = type === 'kelapa' ? '#78350f' : '#15803d';
     ctx.fillRect(-6*s, -86*s, 12*s, 86*s);
     ctx.fillStyle = '#16a34a';
@@ -1677,45 +1941,29 @@ function drawIndonesianProp(x, y, s, type, night) {
       ctx.restore();
     }
   } else {
-    // Tiang Lampu Jalan
     ctx.fillStyle = '#475569'; ctx.fillRect(-4*s, -112*s, 8*s, 112*s);
     ctx.fillRect(-4*s, -112*s, 26*s, 6*s);
     ctx.fillStyle = night ? '#fef08a' : '#cbd5e1';
     ctx.beginPath(); ctx.arc(20*s, -104*s, 8*s, 0, Math.PI*2); ctx.fill();
-    if (night) {
-      const lg = ctx.createRadialGradient(20*s, -104*s, 4*s, 20*s, -104*s, 48*s);
-      lg.addColorStop(0, 'rgba(254,240,138,0.45)'); lg.addColorStop(1, 'rgba(254,240,138,0)');
-      ctx.fillStyle = lg; ctx.beginPath(); ctx.arc(20*s, -104*s, 48*s, 0, Math.PI*2); ctx.fill();
-    }
   }
   ctx.restore();
 }
 
-// ================= CTR 3D WOODEN QUESTION CRATE =================
 function drawCTRCrate(x, y, s) {
   const sz = 44 * s;
   const bob = Math.sin(globalTick * 0.14 + x) * 5 * s;
   ctx.save();
   ctx.translate(x, y - sz/2 - 6*s + bob);
-  // Shadow
   ctx.fillStyle = 'rgba(0,0,0,0.35)';
   ctx.beginPath(); ctx.ellipse(0, sz/2 + 6*s - bob, sz*0.5, sz*0.16, 0, 0, Math.PI*2); ctx.fill();
-  // Wood base
   ctx.fillStyle = '#b45309'; ctx.fillRect(-sz/2, -sz/2, sz, sz);
-  // Inner wood planks
   ctx.fillStyle = '#d97706'; ctx.fillRect(-sz*0.4, -sz*0.4, sz*0.8, sz*0.8);
-  // Diagonal brace & metal frame
-  ctx.strokeStyle = '#78350f'; ctx.lineWidth = Math.max(1.5, 3*s);
-  ctx.strokeRect(-sz/2, -sz/2, sz, sz);
-  ctx.strokeStyle = '#fde047'; ctx.lineWidth = Math.max(1, 2.5*s);
-  ctx.strokeRect(-sz*0.44, -sz*0.44, sz*0.88, sz*0.88);
-  // Glowing CTR '?'
-  ctx.fillStyle = '#fff';
-  ctx.strokeStyle = '#000'; ctx.lineWidth = Math.max(1.5, 3*s);
+  ctx.strokeStyle = '#78350f'; ctx.lineWidth = Math.max(1.5, 3*s); ctx.strokeRect(-sz/2, -sz/2, sz, sz);
+  ctx.strokeStyle = '#fde047'; ctx.lineWidth = Math.max(1, 2.5*s); ctx.strokeRect(-sz*0.44, -sz*0.44, sz*0.88, sz*0.88);
+  ctx.fillStyle = '#fff'; ctx.strokeStyle = '#000'; ctx.lineWidth = Math.max(1.5, 3*s);
   ctx.font = `900 ${Math.max(11, Math.floor(sz*0.72))}px Impact, Arial Black, sans-serif`;
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-  ctx.strokeText('?', 0, 2*s);
-  ctx.fillText('?', 0, 2*s);
+  ctx.strokeText('?', 0, 2*s); ctx.fillText('?', 0, 2*s);
   ctx.restore();
 }
 
@@ -1726,11 +1974,9 @@ function drawGoldCoin(x, y, s) {
   ctx.save();
   ctx.translate(x, y - r - 6*s + bob);
   ctx.scale(spinW, 1);
-  ctx.fillStyle = '#facc15';
-  ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI*2); ctx.fill();
+  ctx.fillStyle = '#facc15'; ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI*2); ctx.fill();
   ctx.strokeStyle = '#a16207'; ctx.lineWidth = Math.max(1.5, 3*s); ctx.stroke();
-  ctx.fillStyle = '#fef9c3';
-  ctx.beginPath(); ctx.arc(-r*0.25, -r*0.25, r*0.28, 0, Math.PI*2); ctx.fill();
+  ctx.fillStyle = '#fef9c3'; ctx.beginPath(); ctx.arc(-r*0.25, -r*0.25, r*0.28, 0, Math.PI*2); ctx.fill();
   ctx.restore();
 }
 
@@ -1738,11 +1984,8 @@ function drawGapura17(x, y, s) {
   const w = 290 * s, h = 135 * s;
   ctx.save();
   ctx.fillStyle = '#dc2626';
-  ctx.fillRect(x - w/2, y - h, 22*s, h);
-  ctx.fillRect(x + w/2 - 22*s, y - h, 22*s, h);
-  ctx.fillStyle = '#f8fafc';
-  ctx.fillRect(x - w/2 - 6*s, y - h - 8*s, w + 12*s, 32*s);
-  // Checkered strip
+  ctx.fillRect(x - w/2, y - h, 22*s, h); ctx.fillRect(x + w/2 - 22*s, y - h, 22*s, h);
+  ctx.fillStyle = '#f8fafc'; ctx.fillRect(x - w/2 - 6*s, y - h - 8*s, w + 12*s, 32*s);
   const step = Math.max(4, Math.floor(14*s));
   for (let cx = x - w/2; cx < x + w/2 - step; cx += step) {
     ctx.fillStyle = (Math.floor((cx - x)/step) % 2 === 0) ? '#111' : '#fff';
@@ -1756,7 +1999,9 @@ function drawGapura17(x, y, s) {
 }
 
 function drawOpponentRacer(x, y, s, racer, night) {
-  drawVehicleSprite(ctx, racer.charId || 'gatotkaca', x, y - 12*s, s * 0.72, { dist: racer.dist, night });
+  drawVehicleSprite(ctx, racer.charId || 'gatotkaca', x, y - 12*s, s * 0.72, {
+    dist: racer.dist, night, turbo: (racer.boostTimer || 0) > 0
+  });
   ctx.save();
   ctx.font = `900 ${Math.max(9, Math.floor(12*s))}px Segoe UI, sans-serif`;
   ctx.textAlign = 'center';
@@ -1798,17 +2043,13 @@ function finishRace(forcedByTeacher) {
 // ================= PANEL GURU =================
 function openTeacherLogin() {
   const pass = prompt('Masukkan Password Guru:');
-  if (pass === GAME_CONFIG.teacherPass) {
-    isTeacher = true;
-    showScreen('screenTeacher');
-  } else if (pass !== null) alert('Password salah!');
+  if (pass === GAME_CONFIG.teacherPass) { isTeacher = true; showScreen('screenTeacher'); }
+  else if (pass !== null) alert('Password salah!');
 }
 function teacherConnect() {
   const tok = document.getElementById('tToken').value.trim().toUpperCase();
   if (!tok) { alert('Masukkan Token Ruang Kelas!'); return; }
-  roomToken = tok;
-  onlinePlayers = {};
-  connectMQTT(roomToken);
+  roomToken = tok; onlinePlayers = {}; connectMQTT(roomToken);
 }
 function teacherStartRace() {
   if (!mqttClient || !roomToken) { alert('Hubungkan ruang terlebih dahulu!'); return; }
