@@ -3,7 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>NUSANTARA GP - CTR Arcade Edition v3</title>
+<title>NUSANTARA GP 3D - CTR PS1 Edition</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://unpkg.com/mqtt/dist/mqtt.min.js"></script>
 <script src="https://cdn.sheetjs.com/xlsx-0.20.1/package/dist/xlsx.full.min.js"></script>
 <style>
@@ -11,7 +12,6 @@
     --ctr-yellow: #fde047;
     --ctr-orange: #f97316;
     --ctr-red: #dc2626;
-    --ctr-blue: #2563eb;
     --bg: #0b1120;
   }
   * { box-sizing: border-box; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
@@ -27,47 +27,46 @@
     align-items: center; justify-content: center; padding: 14px;
     overflow-y: auto; z-index: 10;
     background:
-      repeating-conic-gradient(rgba(255,255,255,0.03) 0% 25%, transparent 0% 50%) 0 0 / 40px 40px,
-      radial-gradient(circle at top, #1e3a8a 0%, #0f172a 60%, #020617 100%);
+      repeating-conic-gradient(rgba(255,255,255,0.035) 0% 25%, transparent 0% 50%) 0 0 / 38px 38px,
+      radial-gradient(circle at top, #1d4ed8 0%, #0f172a 58%, #020617 100%);
   }
   .screen.active { display: flex; }
 
   .panel {
     background: linear-gradient(180deg, rgba(30,41,59,0.96), rgba(15,23,42,0.98));
-    border: 3px solid #f59e0b;
-    border-radius: 20px; padding: 18px 20px; width: 100%; max-width: 560px;
-    box-shadow: 0 20px 60px rgba(0,0,0,0.7), inset 0 1px 0 rgba(255,255,255,0.2);
+    border: 3px solid #f59e0b; border-radius: 20px; padding: 16px 20px;
+    width: 100%; max-width: 600px;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.75), inset 0 1px 0 rgba(255,255,255,0.2);
     font-family: 'Segoe UI', system-ui, sans-serif;
   }
   .panel-wide { max-width: 920px; }
 
   .ctr-logo {
-    text-align: center;
-    font-family: 'Impact', 'Arial Black', sans-serif;
-    font-size: 2.6rem; font-style: italic; letter-spacing: 2px; line-height: 1;
+    text-align: center; font-family: 'Impact', 'Arial Black', sans-serif;
+    font-size: 2.55rem; font-style: italic; letter-spacing: 2px; line-height: 1;
     background: linear-gradient(180deg, #fef08a 0%, #f59e0b 55%, #dc2626 100%);
     -webkit-background-clip: text; -webkit-text-fill-color: transparent;
-    filter: drop-shadow(0 4px 0 #450a0a) drop-shadow(0 0 12px rgba(249,115,22,0.5));
+    filter: drop-shadow(0 4px 0 #450a0a) drop-shadow(0 0 12px rgba(249,115,22,0.55));
     margin-bottom: 4px;
   }
   .checkered-bar {
-    height: 10px; width: 100%; border-radius: 4px; margin: 6px 0 10px;
+    height: 10px; width: 100%; border-radius: 4px; margin: 6px 0 8px;
     background: repeating-linear-gradient(90deg, #fff 0 12px, #111 12px 24px);
-    border: 1px solid #000; opacity: 0.9;
+    border: 1px solid #000; opacity: 0.92;
   }
-  .subtitle { text-align: center; color: #cbd5e1; font-size: 0.88rem; margin-bottom: 12px; font-weight: 600; }
-  label { display: block; font-size: 0.82rem; color: #fde047; margin: 8px 0 4px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.4px; }
+  .subtitle { text-align: center; color: #cbd5e1; font-size: 0.86rem; margin-bottom: 10px; font-weight: 600; }
+  label { display: block; font-size: 0.78rem; color: #fde047; margin: 6px 0 3px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.4px; }
   input, select, textarea {
-    width: 100%; padding: 10px 12px; border-radius: 10px; border: 2px solid #475569;
-    background: #020617; color: #fff; font-size: 0.95rem; outline: none; font-family: 'Segoe UI', sans-serif;
+    width: 100%; padding: 9px 11px; border-radius: 10px; border: 2px solid #475569;
+    background: #020617; color: #fff; font-size: 0.94rem; outline: none; font-family: 'Segoe UI', sans-serif;
   }
   input:focus, select:focus, textarea:focus { border-color: #f59e0b; }
   .row { display: flex; gap: 10px; }
   .row > * { flex: 1; }
 
   .btn {
-    width: 100%; padding: 12px; border: 2px solid rgba(255,255,255,0.25); border-radius: 12px;
-    font-size: 0.96rem; font-weight: 900; cursor: pointer; margin-top: 10px;
+    width: 100%; padding: 11px; border: 2px solid rgba(255,255,255,0.25); border-radius: 12px;
+    font-size: 0.94rem; font-weight: 900; cursor: pointer; margin-top: 9px;
     transition: transform 0.1s; color: #fff; text-transform: uppercase; letter-spacing: 0.5px;
     background: linear-gradient(180deg, #f59e0b, #b45309);
     box-shadow: 0 5px 0 #78350f, 0 8px 16px rgba(0,0,0,0.4);
@@ -77,29 +76,47 @@
   .btn-blue { background: linear-gradient(180deg, #3b82f6, #1d4ed8); box-shadow: 0 5px 0 #1e3a8a; }
   .btn-green { background: linear-gradient(180deg, #22c55e, #15803d); box-shadow: 0 5px 0 #14532d; }
   .btn-red { background: linear-gradient(180deg, #ef4444, #b91c1c); box-shadow: 0 5px 0 #7f1d1d; }
-  .btn-ghost { background: linear-gradient(180deg, #475569, #334155); box-shadow: 0 4px 0 #0f172a; font-size: 0.82rem; padding: 9px; }
+  .btn-ghost { background: linear-gradient(180deg, #475569, #334155); box-shadow: 0 4px 0 #0f172a; font-size: 0.8rem; padding: 8px; }
 
-  /* CHARACTER SELECTOR WITH MINI CANVAS PREVIEW */
-  .char-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 6px; }
+  /* LIVE 3D SHOWROOM + CHARACTER GRID */
+  .garage-wrap { display: flex; gap: 10px; align-items: stretch; margin-top: 6px; }
+  #previewBox {
+    width: 175px; min-height: 155px; border-radius: 14px; overflow: hidden;
+    border: 2.5px solid #fde047; position: relative; flex-shrink: 0;
+    background: radial-gradient(circle at 50% 35%, #1e40af, #020617);
+    box-shadow: inset 0 0 24px rgba(250,204,21,0.25);
+  }
+  #previewCaption {
+    position: absolute; bottom: 4px; left: 0; right: 0; text-align: center;
+    font-size: 0.72rem; font-weight: 900; color: #fde047; text-shadow: 0 1px 3px #000;
+    pointer-events: none;
+  }
+  .char-grid { flex: 1; display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; }
   .char-card {
     background: linear-gradient(180deg, #0f172a, #1e293b);
-    border: 2px solid #475569; border-radius: 12px; padding: 6px 4px;
-    text-align: center; cursor: pointer; transition: 0.15s;
+    border: 2px solid #475569; border-radius: 10px; padding: 6px 8px;
+    cursor: pointer; transition: 0.15s; display: flex; flex-direction: column; justify-content: center;
   }
   .char-card.selected {
     border-color: #fde047;
     background: linear-gradient(180deg, rgba(245,158,11,0.35), rgba(180,83,9,0.25));
-    transform: scale(1.04); box-shadow: 0 0 16px rgba(250,204,21,0.45);
+    box-shadow: 0 0 12px rgba(250,204,21,0.4);
   }
-  .char-preview { width: 64px; height: 48px; display: block; margin: 0 auto 2px; }
-  .char-name { font-weight: 900; font-size: 0.8rem; color: #fde047; }
+  .char-name { font-weight: 900; font-size: 0.82rem; color: #fde047; }
   .char-veh { font-size: 0.7rem; color: #e2e8f0; }
   .char-stat { font-size: 0.64rem; color: #38bdf8; font-weight: 800; }
+
+  @media (max-width: 540px) {
+    .garage-wrap { flex-direction: column; }
+    #previewBox { width: 100%; height: 120px; min-height: 120px; }
+    .char-grid { grid-template-columns: repeat(3, 1fr); }
+  }
 
   /* GAMEPLAY & CTR-STYLE HUD */
   #gameContainer { position: fixed; inset: 0; display: none; background: #000; }
   #gameContainer.active { display: block; }
-  canvas#raceCanvas { width: 100%; height: 100%; display: block; }
+  #threeHost { position: fixed; inset: 0; width: 100%; height: 100%; }
+  #fxCanvas { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 15; }
 
   /* CTR TOP-LEFT: POSITION & LAP */
   .ctr-hud-tl {
@@ -125,19 +142,19 @@
   }
   .ctr-lap-badge {
     margin-top: 4px; padding: 3px 10px; border-radius: 8px;
-    background: linear-gradient(90deg, rgba(15,23,42,0.88), rgba(30,58,138,0.8));
+    background: linear-gradient(90deg, rgba(15,23,42,0.88), rgba(30,58,138,0.82));
     border: 2px solid #fde047; color: #fff;
     font-family: 'Impact', 'Arial Black', sans-serif; font-size: 1.02rem; letter-spacing: 1px;
     text-shadow: 2px 2px 0 #000;
   }
   .ctr-zone-badge {
     margin-top: 4px; padding: 2px 9px; border-radius: 6px;
-    background: rgba(15,23,42,0.78); border: 1.5px solid rgba(56,189,248,0.7);
+    background: rgba(15,23,42,0.8); border: 1.5px solid rgba(56,189,248,0.75);
     color: #7dd3fc; font-family: 'Segoe UI', sans-serif; font-weight: 800; font-size: 0.72rem;
     text-shadow: 1px 1px 0 #000;
   }
 
-  /* CTR TOP-CENTER: ITEM / TURBO CRATE SLOT */
+  /* CTR TOP-CENTER: ITEM / TURBO SLOT */
   .ctr-hud-tc {
     position: fixed; top: 10px; left: 50%; transform: translateX(-50%);
     z-index: 20; pointer-events: none; display: flex; flex-direction: column; align-items: center;
@@ -147,29 +164,24 @@
     background: radial-gradient(circle, rgba(30,58,138,0.9), rgba(15,23,42,0.95));
     border: 4px solid #f59e0b;
     box-shadow: 0 0 0 2px #000, 0 6px 18px rgba(0,0,0,0.6), inset 0 0 14px rgba(250,204,21,0.35);
-    display: flex; flex-direction: column; align-items: center; justify-content: center;
-    font-size: 1.85rem; position: relative;
+    display: flex; align-items: center; justify-content: center; font-size: 1.85rem;
   }
   .ctr-item-frame.turbo {
     border-color: #38bdf8;
     box-shadow: 0 0 0 2px #000, 0 0 22px #38bdf8, inset 0 0 18px #f97316;
     animation: pulse 0.35s infinite;
   }
-  .ctr-item-frame.bump {
-    border-color: #ef4444;
-    box-shadow: 0 0 0 2px #000, 0 0 22px #ef4444;
-  }
+  .ctr-item-frame.bump { border-color: #ef4444; box-shadow: 0 0 0 2px #000, 0 0 22px #ef4444; }
   .ctr-item-label {
     font-family: 'Impact', sans-serif; font-size: 0.72rem; letter-spacing: 0.8px;
     color: #fde047; text-shadow: 1px 1px 0 #000; margin-top: 3px;
     background: rgba(0,0,0,0.65); padding: 1px 8px; border-radius: 6px;
   }
 
-  /* CTR TOP-RIGHT: WUMPA/COIN, RAZIA TIMER & SOUND/EXIT */
+  /* CTR TOP-RIGHT */
   .ctr-hud-tr {
     position: fixed; top: 10px; right: 12px; z-index: 20;
-    display: flex; flex-direction: column; align-items: flex-end; gap: 5px;
-    pointer-events: none;
+    display: flex; flex-direction: column; align-items: flex-end; gap: 5px; pointer-events: none;
   }
   .ctr-tr-row { display: flex; align-items: center; gap: 6px; }
   .ctr-coin-box {
@@ -183,8 +195,7 @@
     background: linear-gradient(180deg, #991b1b, #450a0a);
     border: 2.5px solid #f87171; border-radius: 10px; padding: 3px 10px;
     font-family: 'Impact', sans-serif; font-size: 0.98rem; color: #fff;
-    text-shadow: 1px 1px 0 #000; letter-spacing: 0.5px;
-    box-shadow: 0 3px 0 #000;
+    text-shadow: 1px 1px 0 #000; letter-spacing: 0.5px; box-shadow: 0 3px 0 #000;
   }
   .ctr-razia-box.warn {
     background: linear-gradient(180deg, #ef4444, #b91c1c);
@@ -198,16 +209,15 @@
   }
   @keyframes pulse { 0%,100%{transform:scale(1)} 50%{transform:scale(1.07)} }
 
-  /* SHARP TURN WARNING OVERLAY */
   #turnWarning {
     position: fixed; top: 96px; left: 50%; transform: translateX(-50%);
     z-index: 24; pointer-events: none; display: none;
-    font-family: 'Impact', sans-serif; font-size: 2rem; font-style: italic;
+    font-family: 'Impact', sans-serif; font-size: 1.9rem; font-style: italic;
     color: #fde047; text-shadow: 3px 3px 0 #dc2626, -2px -2px 0 #000;
-    animation: pulse 0.35s infinite;
+    animation: pulse 0.35s infinite; white-space: nowrap;
   }
 
-  /* CTR BOTTOM-RIGHT: SPEEDOMETER + BOOST GAUGE + MINIMAP */
+  /* CTR BOTTOM-RIGHT: MINIMAP + BOOST SPEEDOMETER */
   .ctr-hud-br {
     position: fixed; bottom: 14px; right: 14px; z-index: 22;
     display: flex; align-items: flex-end; gap: 10px; pointer-events: none;
@@ -215,12 +225,12 @@
   .ctr-gauge-wrap { position: relative; width: 132px; height: 92px; }
   canvas#gaugeCanvas { width: 132px; height: 92px; display: block; }
   canvas#minimapCanvas {
-    width: 82px; height: 82px; border-radius: 14px;
-    background: rgba(15,23,42,0.78); border: 2.5px solid rgba(253,224,71,0.75);
+    width: 84px; height: 84px; border-radius: 14px;
+    background: rgba(15,23,42,0.78); border: 2.5px solid rgba(253,224,71,0.78);
     box-shadow: 0 4px 12px rgba(0,0,0,0.6);
   }
 
-  /* TOUCH CONTROLS (BOTTOM LEFT + BRAKE) */
+  /* TOUCH CONTROLS */
   .hud-controls {
     position: fixed; bottom: 16px; left: 16px; z-index: 25;
     display: flex; gap: 12px; align-items: center;
@@ -231,8 +241,7 @@
     border: 3px solid rgba(253,224,71,0.75); color: #fff;
     font-size: 1.75rem; font-weight: 900;
     display: flex; align-items: center; justify-content: center;
-    touch-action: none; cursor: pointer;
-    box-shadow: 0 5px 0 rgba(0,0,0,0.75);
+    touch-action: none; cursor: pointer; box-shadow: 0 5px 0 rgba(0,0,0,0.75);
   }
   .ctrl-btn:active, .ctrl-btn.pressed {
     background: radial-gradient(circle, #f59e0b, #b45309);
@@ -240,11 +249,10 @@
   }
   .ctrl-btn-brake {
     width: 54px; height: 54px; font-size: 0.74rem;
-    border-color: #f87171; background: rgba(127,29,29,0.82);
-    font-family: 'Segoe UI', sans-serif;
+    border-color: #f87171; background: rgba(127,29,29,0.82); font-family: 'Segoe UI', sans-serif;
   }
 
-  /* START LIGHTS 3-2-1-GO */
+  /* START LIGHTS */
   #startLights {
     position: fixed; top: 24%; left: 50%; transform: translateX(-50%);
     z-index: 35; display: none; text-align: center; pointer-events: none;
@@ -266,15 +274,13 @@
   .modal-backdrop {
     position: fixed; inset: 0; background: rgba(0,0,0,0.78);
     display: none; align-items: center; justify-content: center;
-    padding: 14px; z-index: 50; backdrop-filter: blur(4px);
-    font-family: 'Segoe UI', system-ui, sans-serif;
+    padding: 14px; z-index: 50; backdrop-filter: blur(4px); font-family: 'Segoe UI', system-ui, sans-serif;
   }
   .modal-backdrop.active { display: flex; }
   .quiz-box {
     background: linear-gradient(180deg, #1e293b, #0f172a);
-    border: 4px solid #f59e0b; border-radius: 20px;
-    padding: 18px; width: 100%; max-width: 520px;
-    box-shadow: 0 20px 60px rgba(0,0,0,0.85);
+    border: 4px solid #f59e0b; border-radius: 20px; padding: 18px;
+    width: 100%; max-width: 520px; box-shadow: 0 20px 60px rgba(0,0,0,0.85);
   }
   .quiz-badge {
     display: inline-block; padding: 5px 12px; border-radius: 99px;
@@ -307,15 +313,11 @@
     box-shadow: 0 6px 20px rgba(0,0,0,0.6); text-align: center; max-width: 90vw;
   }
 
-  /* TEACHER MONITOR & TABLES */
   .track-bar-wrap {
     background: #020617; border-radius: 12px; padding: 10px;
     max-height: 310px; overflow-y: auto; margin-top: 10px; border: 2px solid #334155;
   }
-  .racer-row {
-    display: flex; align-items: center; gap: 8px; padding: 6px 4px;
-    border-bottom: 1px solid #1e293b; font-size: 0.85rem;
-  }
+  .racer-row { display: flex; align-items: center; gap: 8px; padding: 6px 4px; border-bottom: 1px solid #1e293b; font-size: 0.85rem; }
   .progress-outer { flex: 1; height: 14px; background: #1e293b; border-radius: 99px; overflow: hidden; }
   .progress-inner { height: 100%; background: linear-gradient(90deg, #f59e0b, #22c55e); transition: width 0.4s; }
   table { width: 100%; border-collapse: collapse; font-size: 0.83rem; margin-top: 10px; }
@@ -340,7 +342,7 @@
 <!-- 1. SCREEN: MENU UTAMA -->
 <div id="screenHome" class="screen active">
   <div class="panel">
-    <div class="ctr-logo" id="uiTitle">NUSANTARA GP</div>
+    <div class="ctr-logo" id="uiTitle">NUSANTARA GP 3D</div>
     <div class="checkered-bar"></div>
     <div class="subtitle" id="uiSubtitle">Balapan Wayang & Kendaraan Tradisional • PAI Kelas 7 Bab VI</div>
 
@@ -349,7 +351,7 @@
         <label>Nama Lengkap Siswa</label>
         <input type="text" id="inpName" placeholder="Contoh: Ahmad Fauzi" maxlength="24">
       </div>
-      <div style="max-width:105px;">
+      <div style="max-width:100px;">
         <label>Kelas</label>
         <select id="inpClass">
           <option>7A</option><option>7B</option><option>7C</option><option>7D</option>
@@ -358,10 +360,13 @@
       </div>
     </div>
 
-    <label>Pilih Pembalap Wayang & Kendaraan Khas</label>
-    <div class="char-grid" id="charGrid"></div>
+    <label>Pilih Pembalap Wayang & Kendaraan 3D</label>
+    <div class="garage-wrap">
+      <div id="previewBox"><div id="previewCaption">Gatotkaca • Becak Motor</div></div>
+      <div class="char-grid" id="charGrid"></div>
+    </div>
 
-    <div class="row" style="margin-top:6px;">
+    <div class="row" style="margin-top:4px;">
       <div>
         <label>Token Kelas (Untuk Mode Online 40 Siswa)</label>
         <input type="text" id="inpToken" placeholder="Kosongkan jika ingin main Offline" autocomplete="off">
@@ -383,7 +388,7 @@
 <!-- 2. SCREEN: LOBBY ONLINE SISWA -->
 <div id="screenLobby" class="screen">
   <div class="panel">
-    <div class="ctr-logo" style="font-size:1.9rem;">GARIS START</div>
+    <div class="ctr-logo" style="font-size:1.9rem;">GARIS START 3D</div>
     <div class="checkered-bar"></div>
     <div class="subtitle" id="lobbyInfo">Menunggu Guru memulai balapan...</div>
     <div style="text-align:center; padding:16px; background:#020617; border:2px solid #f59e0b; border-radius:14px; margin-bottom:12px;">
@@ -394,11 +399,11 @@
   </div>
 </div>
 
-<!-- 3. SCREEN: PANEL GURU & MONITOR 40 SISWA -->
+<!-- 3. SCREEN: PANEL GURU & MONITOR -->
 <div id="screenTeacher" class="screen">
   <div class="panel panel-wide">
     <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
-      <h2 style="margin:0; color:#fde047;">👨‍🏫 MONITOR BALAPAN NUSANTARA GP</h2>
+      <h2 style="margin:0; color:#fde047;">👨‍🏫 MONITOR BALAPAN NUSANTARA GP 3D</h2>
       <div style="display:flex; gap:8px;">
         <button class="btn btn-green" style="width:auto; margin:0; padding:8px 14px;" onclick="teacherStartRace()">▶ MULAI BALAPAN</button>
         <button class="btn btn-red" style="width:auto; margin:0; padding:8px 14px;" onclick="teacherEndRace()">⏹ AKHIRI & KUNCI</button>
@@ -406,10 +411,7 @@
       </div>
     </div>
     <div class="row" style="margin-top:10px; align-items:flex-end;">
-      <div>
-        <label>Token Ruang Kelas</label>
-        <input type="text" id="tToken" placeholder="Contoh: NUSANTARA7">
-      </div>
+      <div><label>Token Ruang Kelas</label><input type="text" id="tToken" placeholder="Contoh: NUSANTARA7"></div>
       <div><button class="btn btn-blue" style="margin:0;" onclick="teacherConnect()">🔗 Hubungkan Ruang</button></div>
       <div><button class="btn" style="margin:0;" onclick="exportResults('xlsx')">📊 Unduh XLSX</button></div>
       <div><button class="btn btn-ghost" style="margin:0;" onclick="exportResults('csv')">📄 Unduh CSV</button></div>
@@ -424,11 +426,11 @@
 <!-- 4. SCREEN: REPLIKASI GURU MAPEL LAIN -->
 <div id="screenReplicator" class="screen">
   <div class="panel panel-wide">
-    <h2 style="color:#fde047; margin-bottom:4px;">🛠️ Replikasi Nusantara GP untuk Mapel Lain</h2>
+    <h2 style="color:#fde047; margin-bottom:4px;">🛠️ Replikasi Nusantara GP 3D untuk Mapel Lain</h2>
     <div class="subtitle">Ubah judul, jumlah lap, password, dan bank soal lalu unduh menjadi file HTML siap pakai!</div>
     <div class="row">
-      <div><label>Judul Game</label><input id="repTitle" value="NUSANTARA GP"></div>
-      <div><label>Subjudul / Mapel & Bab</label><input id="repSub" value="Balapan Edukasi • Mata Pelajaran Anda"></div>
+      <div><label>Judul Game</label><input id="repTitle" value="NUSANTARA GP 3D"></div>
+      <div><label>Subjudul / Mapel & Bab</label><input id="repSub" value="Balapan Edukasi 3D • Mata Pelajaran Anda"></div>
     </div>
     <div class="row">
       <div><label>Password Panel Guru</label><input id="repPass" value="555"></div>
@@ -470,11 +472,11 @@ Hasil dari 7 x 8 adalah... | 54 | 56 | 58 | 64 | 1"></textarea>
   </div>
 </div>
 
-<!-- GAMEPLAY CONTAINER (CTR INTERFACE) -->
+<!-- GAMEPLAY CONTAINER (TRUE 3D WEBGL + CTR HUD) -->
 <div id="gameContainer">
-  <canvas id="raceCanvas"></canvas>
+  <div id="threeHost"></div>
+  <canvas id="fxCanvas"></canvas>
 
-  <!-- 3-2-1-GO LIGHTS -->
   <div id="startLights">
     <div class="light-housing">
       <div class="bulb" id="bulb1"></div>
@@ -484,10 +486,8 @@ Hasil dari 7 x 8 adalah... | 54 | 56 | 58 | 64 | 1"></textarea>
     <div class="start-text" id="startText">SIAP...</div>
   </div>
 
-  <!-- SHARP TURN WARNING -->
   <div id="turnWarning">⚠️ TIKUNGAN TAJAM ➔</div>
 
-  <!-- CTR TOP-LEFT: POSITION + LAP + ZONE -->
   <div class="ctr-hud-tl">
     <div class="ctr-pos-wrap">
       <span class="ctr-pos-num" id="hudPosNum">1</span>
@@ -498,13 +498,11 @@ Hasil dari 7 x 8 adalah... | 54 | 56 | 58 | 64 | 1"></textarea>
     <div class="ctr-zone-badge" id="hudZone">🛣️ JALAN RAYA</div>
   </div>
 
-  <!-- CTR TOP-CENTER: ITEM / TURBO SLOT -->
   <div class="ctr-hud-tc">
     <div class="ctr-item-frame" id="hudItemBox">📦</div>
     <div class="ctr-item-label" id="hudItemLabel">TABRAK KOTAK ?</div>
   </div>
 
-  <!-- CTR TOP-RIGHT: COIN/SCORE + RAZIA + AUDIO/EXIT -->
   <div class="ctr-hud-tr">
     <div class="ctr-tr-row">
       <div class="ctr-coin-box">🪙 <span id="hudScore">0</span></div>
@@ -514,15 +512,13 @@ Hasil dari 7 x 8 adalah... | 54 | 56 | 58 | 64 | 1"></textarea>
     <div class="ctr-razia-box" id="hudRaziaPill">🚨 RAZIA: <span id="hudRazia">60</span>s</div>
   </div>
 
-  <!-- CTR BOTTOM-RIGHT: MINIMAP + BOOST SPEEDOMETER -->
   <div class="ctr-hud-br">
-    <canvas id="minimapCanvas" width="164" height="164"></canvas>
+    <canvas id="minimapCanvas" width="168" height="168"></canvas>
     <div class="ctr-gauge-wrap">
       <canvas id="gaugeCanvas" width="264" height="184"></canvas>
     </div>
   </div>
 
-  <!-- TOUCH CONTROLS (BOTTOM LEFT) -->
   <div class="hud-controls">
     <button class="ctrl-btn" id="btnLeft">◀</button>
     <button class="ctrl-btn" id="btnRight">▶</button>
@@ -541,138 +537,46 @@ Hasil dari 7 x 8 adalah... | 54 | 56 | 58 | 64 | 1"></textarea>
 
 <script>
 // ================= KONFIGURASI GAME (REPLIKASI-READY) =================
-const GAME_CONFIG = {"title": "NUSANTARA GP", "subtitle": "Balapan Wayang & Kendaraan Tradisional • PAI Kelas 7 Bab VI", "teacherPass": "555", "laps": 4};
+const GAME_CONFIG = {"title": "NUSANTARA GP 3D", "subtitle": "Balapan Wayang & Kendaraan Tradisional • PAI Kelas 7 Bab VI", "teacherPass": "555", "laps": 4};
 const LAP_LENGTH = 10000;
 const TOTAL_LAPS = GAME_CONFIG.laps || 4;
 const TOTAL_DIST = LAP_LENGTH * TOTAL_LAPS;
+const ROAD_HALF_W = 11.5; // Lebar jalan 3D = 23 unit (lega untuk salip-menyalip 3-4 kendaraan)
 const QUESTION_BANK = [["Dalam Q.S. al-Anbiya'/21:30, Allah Swt. menjelaskan bahwa langit dan bumi pada awalnya adalah suatu yang padu, kemudian...", "Allah memisahkan keduanya", "Allah menghancurkannya", "Allah membekukannya", "Allah menyatukannya kembali", 0], ["Berdasarkan Q.S. al-Anbiya'/21:30, segala sesuatu yang hidup di alam semesta ini dijadikan oleh Allah Swt. berasal dari...", "Api", "Air", "Angin", "Batu", 1], ["Kata 'ratqan' (رَتْقًا) dalam Q.S. al-Anbiya'/21:30 memiliki arti...", "Terpisah-pisah", "Suatu yang padu/menyatu", "Sangat luas", "Bergerak cepat", 1], ["Kata 'fataqnahuma' (فَفَتَقْنَاهُمَا) dalam Q.S. al-Anbiya'/21:30 berarti...", "Kami satukan keduanya", "Kami pisahkan keduanya", "Kami hancurkan keduanya", "Kami sembunyikan keduanya", 1], ["Teori sains modern tentang terbentuknya alam semesta dari satu titik padat yang meledak dan memisah, yang sejalan dengan Q.S. al-Anbiya'/21:30, dikenal dengan teori...", "Gravitasi", "Big Bang (Ledakan Dahsyat)", "Relativitas", "Evolusi", 1], ["Kalimat 'wa ja'alna minal ma'i kulla syai'in hayyin' dalam Q.S. al-Anbiya'/21:30 menegaskan pentingnya unsur...", "Tanah bagi tumbuhan", "Air bagi seluruh makhluk hidup", "Udara bagi manusia", "Cahaya bagi hewan", 1], ["Di akhir Q.S. al-Anbiya'/21:30, Allah Swt. mengajukan pertanyaan retoris 'afala yu'minun' yang artinya...", "Maka mengapa mereka tidak melihat?", "Maka mengapa mereka tidak beriman?", "Maka mengapa mereka tidak bersyukur?", "Maka mengapa mereka tidak berpikir?", 1], ["Siapakah yang diseru dalam awal Q.S. al-Anbiya'/21:30 dengan kalimat 'Awalam yarallazina kafaru'?", "Orang-orang yang beriman", "Orang-orang yang kafir", "Para malaikat", "Para nabi", 1], ["Penciptaan langit dan bumi yang awalnya menyatu lalu dipisahkan menunjukkan bahwa alam semesta terjadi karena...", "Kebetulan semata", "Kekuasaan dan kehendak Allah Swt.", "Kekuatan alam sendiri", "Kehendak manusia", 1], ["Sikap seorang pelajar muslim setelah memahami kandungan Q.S. al-Anbiya'/21:30 tentang pentingnya air adalah...", "Menggunakan air secara berlebihan", "Menghemat air dan menjaga kebersihan sumber air", "Membuang sampah ke sungai", "Membiarkan keran air terus mengalir", 1], ["Menurut Q.S. al-A'raf/7:54, Allah Swt. menciptakan langit dan bumi dalam...", "Tiga masa", "Enam masa", "Tujuh masa", "Sepuluh masa", 1], ["Lafal 'fi sittati ayyamin' dalam Q.S. al-A'raf/7:54 memiliki arti...", "Dalam enam masa", "Dalam tujuh lapis", "Dalam sekejap mata", "Dalam seribu tahun", 0], ["Setelah menciptakan langit dan bumi dalam enam masa, dalam Q.S. al-A'raf/7:54 disebutkan bahwa Allah Swt. bersemayam di atas...", "Langit ketujuh", "'Arsy", "Bumi", "Matahari", 1], ["Dalam Q.S. al-A'raf/7:54, Allah Swt. menutupkan malam kepada siang yang mengikutinya dengan...", "Lambat", "Cepat", "Tidak teratur", "Berhenti sesaat", 1], ["Benda-benda langit yang disebutkan dalam Q.S. al-A'raf/7:54 tunduk kepada perintah Allah Swt. adalah...", "Matahari, bulan, dan bintang-bintang", "Komet, asteroid, dan meteor", "Awan, petir, dan pelangi", "Gunung, laut, dan sungai", 0], ["Lafal 'musakhkharatim bi'amrih' dalam Q.S. al-A'raf/7:54 artinya benda-benda langit tersebut...", "Bergerak bebas tanpa aturan", "Tunduk kepada perintah-Nya", "Saling bertabrakan", "Tidak memiliki cahaya", 1], ["Ungkapan 'Ala lahul khalqu wal amr' dalam Q.S. al-A'raf/7:54 menegaskan bahwa milik Allah Swt. lah segala...", "Harta dan tahta", "Penciptaan dan urusan/perintah", "Langit saja", "Bumi saja", 1], ["Penutup Q.S. al-A'raf/7:54 berbunyi 'Tabarakallahu Rabbul 'alamin' yang artinya Maha Suci Allah...", "Tuhan semesta alam", "Yang Maha Pengampun", "Yang Maha Pemberi Rezeki", "Yang Maha Mengetahui", 0], ["Pergantian siang dan malam yang teratur sebagaimana dijelaskan dalam Q.S. al-A'raf/7:54 bermanfaat bagi manusia untuk...", "Bekerja di siang hari dan beristirahat di malam hari", "Bermain sepanjang waktu tanpa tidur", "Menghindari kewajiban belajar", "Tidur sepanjang hari", 0], ["Kata 'yugsyil lailan nahara' dalam Q.S. al-A'raf/7:54 menggambarkan fenomena alam berupa...", "Terjadinya hujan", "Pergantian malam dan siang", "Gempa bumi", "Gunung meletus", 1], ["Secara bahasa, arti dari Gunnah (الغُنَّة) dalam ilmu tajwid adalah...", "Jelas", "Mendengung", "Memantul", "Panjang", 1], ["Hukum bacaan Gunnah terjadi apabila di dalam Al-Qur'an terdapat huruf...", "Nun bertasydid (نّ) atau Mim bertasydid (مّ)", "Ba sukun atau Jim sukun", "Alif lam bertemu Mim", "Nun sukun bertemu Ha", 0], ["Cara membaca hukum bacaan Gunnah yang benar adalah ditahan dan didengungkan melalui pangkal hidung sepanjang...", "1 harakat", "2 harakat", "4 harakat", "6 harakat", 1], ["Makhraj (tempat keluarnya) suara dengung pada bacaan Gunnah berasal dari...", "Tenggorokan (Halq)", "Rongga hidung (Khaisyum)", "Ujung lidah (Lisan)", "Dua bibir (Syafatan)", 1], ["Manakah di antara lafal berikut yang mengandung hukum bacaan Gunnah?", "إِنَّ (Inna)", "مِنْ خَوْفٍ", "أَنْعَمْتَ", "قُلْ هُوَ", 0], ["Pada kata 'ثُمَّ' (Tsumma) dalam Q.S. al-A'raf/7:54 terdapat hukum bacaan Gunnah karena ada huruf...", "Tsa berharakat dhammah", "Mim bertasydid (مّ)", "Nun bertasydid (نّ)", "Mim sukun", 1], ["Lafal 'أَنَّ السَّمَاوَاتِ' dalam Q.S. al-Anbiya'/21:30 mengandung hukum bacaan Gunnah pada huruf...", "Alif", "Nun bertasydid (نّ)", "Sin bertasydid", "Wau", 1], ["Berikut ini yang BUKAN merupakan huruf Gunnah musyaddadah adalah...", "نّ (Nun bertasydid)", "مّ (Mim bertasydid)", "لّ (Lam bertasydid)", "Jawaban A dan B benar", 2], ["Pada potongan ayat 'إِنَّ رَبَّكُمُ اللَّهُ' (Q.S. al-A'raf/7:54), bacaan Gunnah terdapat pada kata...", "إِنَّ", "رَبَّكُمُ", "اللَّهُ", "Tidak ada", 0], ["Jika seorang siswa membaca lafal 'ثُمَّ اسْتَوَى' tanpa mendengungkan huruf Mim bertasydid, maka bacaannya...", "Sudah sempurna", "Kurang tepat secara tajwid", "Lebih cepat selesai", "Tetap benar", 1], ["Kata 'جَنَّةٌ' (Jannatun) harus dibaca mendengung 2 harakat karena terdapat...", "Jim berharakat fathah", "Nun bertasydid (نّ)", "Ta marbuthah", "Mad thabi'i", 1], ["Huruf Mim bertasydid (مّ) yang dibaca Gunnah terdapat pada kata...", "عَمَّ يَتَسَاءَلُونَ", "الحَمْدُ لِلَّهِ", "مَالِكِ يَوْمِ", "إِيَّاكَ نَعْبُدُ", 0], ["Tujuan mempelajari hukum bacaan Gunnah saat membaca Al-Qur'an adalah...", "Agar bisa membaca dengan sangat cepat", "Agar bacaan Al-Qur'an fasih, indah, dan sesuai aturan tajwid", "Agar suara terdengar keras", "Agar mudah menghafal artinya saja", 1], ["Perhatikan kata 'وَمِمَّا' (Wa mimma). Hukum bacaan yang terdapat pada huruf Mim bertasydid tersebut adalah...", "Izhar Halqi", "Qalqalah", "Gunnah", "Iqlab", 2], ["Manakah pasangan huruf yang menjadi syarat terjadinya hukum bacaan Gunnah?", "نّ dan مّ", "ب dan م", "ل dan ر", "ق dan ط", 0], ["Salah satu hadis Rasulullah saw. tentang menuntut ilmu menyebutkan bahwa barang siapa menempuh jalan untuk mencari ilmu, maka Allah akan memudahkan baginya jalan menuju...", "Kekayaan", "Surga", "Jabatan tinggi", "Popularitas", 1], ["Islam sangat mendorong umatnya untuk mempelajari ilmu pengetahuan dan alam semesta karena hal itu akan semakin menambah...", "Kesombongan manusia", "Keimanan dan ketakwaan kepada Allah Swt.", "Keinginan merusak alam", "Rasa malas beribadah", 1], ["Keteraturan peredaran planet, matahari, dan bulan yang tidak pernah saling bertabrakan merupakan bukti bahwa Allah Swt. Maha...", "Pengatur dan Maha Kuasa", "Pelupa", "Lemah", "Membutuhkan bantuan", 0], ["Proses terjadinya hujan, tumbuhnya tanaman, dan berkembang biaknya hewan menunjukkan sifat Allah Swt. sebagai...", "Al-Khaliq (Maha Pencipta)", "Al-Muntaqim", "Al-Qabidh", "Al-Mumit", 0], ["Orang yang selalu menggunakan akalnya untuk merenungi ciptaan Allah Swt. di langit dan bumi disebut dalam Al-Qur'an sebagai...", "Ulul Albab", "Ashabul Kahfi", "Bani Israil", "Kaum Ad", 0], ["Manusia diciptakan oleh Allah Swt. di muka bumi ini memiliki tugas mulia sebagai 'Khalifah', yang artinya...", "Perusak bumi", "Pemimpin dan pemelihara bumi", "Penguasa yang bebas menebang hutan", "Penonton alam semesta", 1], ["Mengapa alam semesta disebut sebagai 'Ayat Kauniyah'?", "Karena tertulis di dalam kitab", "Karena merupakan tanda-tanda kebesaran Allah yang tampak di alam nyata", "Karena hanya bisa dilihat di malam hari", "Karena diciptakan oleh manusia", 1], ["Sedangkan ayat-ayat Al-Qur'an yang tertulis dan dibaca disebut sebagai...", "Ayat Kauniyah", "Ayat Qauliyah", "Ayat Alamiah", "Ayat Ilmiah", 1], ["Hubungan antara ilmu pengetahuan (sains) dan ajaran Islam menurut Bab VI PAI Kelas 7 adalah...", "Saling bertentangan", "Saling mendukung dan menguatkan keimanan", "Tidak ada hubungannya", "Sains menggantikan agama", 1], ["Ketika melihat keindahan gunung, laut, dan langit yang luas, kalimat thayyibah yang paling tepat diucapkan adalah...", "Subhanallah / Masya Allah", "Innalillahi", "Astaghfirullah", "Na'udzubillah", 0], ["Bentuk rasa syukur nyata seorang siswa atas nikmat alam semesta yang indah di lingkungan sekolah adalah...", "Membuang bungkus jajanan di laci meja", "Membuang sampah pada tempatnya dan merawat tanaman sekolah", "Mencoret-coret tembok kelas", "Memetik bunga taman sembarangan", 1], ["Indonesia dikaruniai tanah yang subur dan kekayaan alam melimpah. Sikap mencintai tanah air sebagai wujud syukur kepada Allah dapat dilakukan dengan...", "Merusak fasilitas umum", "Menjaga kelestarian lingkungan dan belajar dengan sungguh-sungguh", "Membeli barang luar negeri saja", "Membiarkan sampah menumpuk di selokan", 1], ["Jika terjadi banjir akibat saluran air tersumbat sampah plastik, hal tersebut menunjukkan adanya...", "Kesalahan alam semesta", "Kelalaian manusia dalam menjaga amanah lingkungan", "Kurangnya air di bumi", "Pergantian siang dan malam", 1], ["Menanam pohon (reboisasi) di lingkungan sekitar rumah atau sekolah memiliki manfaat besar sekaligus bernilai...", "Pekerjaan sia-sia", "Sedekah jariyah dan ibadah kepada Allah Swt.", "Membuang-buang waktu", "Mengurangi lahan bermain", 1], ["Tindakan berikut yang mencerminkan perilaku hemat energi sesuai semangat menjaga alam semesta adalah...", "Menyalakan lampu kelas saat siang hari yang terang", "Mematikan kipas angin dan lampu saat meninggalkan ruangan", "Membiarkan televisi menyala saat tidur", "Menggunakan air keran secara berlebihan", 1], ["Membawa botol minum (tumbler) sendiri ke sekolah merupakan langkah cerdas pelajar muslim untuk...", "Mengurangi timbunan sampah plastik sekali pakai", "Menambah beban tas sekolah", "Ikut-ikutan tren semata", "Menghindari jajan di kantin", 0], ["Dalam Q.S. al-Anbiya'/21:30 ditegaskan bahwa air adalah sumber kehidupan. Perilaku yang bertentangan dengan pesan ayat ini adalah...", "Membuat lubang biopori", "Mencemari sungai dengan limbah dan sampah", "Menyiram tanaman secukupnya", "Menggunakan air wudhu secara hemat", 1], ["Andi melihat keran tempat wudhu di musala sekolah masih meneteskan air cukup deras setelah digunakan temannya. Sikap terbaik Andi adalah...", "Membiarkannya karena bukan dia yang memakai", "Segera menutup keran dengan rapat agar air tidak terbuang sia-sia", "Menunggu petugas kebersihan datang", "Bermain air di tempat wudhu", 1], ["Kerusakan alam seperti kebakaran hutan dan pencemaran laut sebagian besar disebabkan oleh...", "Keserakahan dan ulah tangan manusia yang tidak bertanggung jawab", "Pergerakan matahari dan bulan", "Pergantian musim hujan dan kemarau", "Jumlah bintang di langit", 0], ["Sebagai generasi muda penerus bangsa, cara terbaik meneladani keteraturan alam semesta (seperti matahari dan bulan yang disiplin pada orbitnya) adalah...", "Datang ke sekolah tepat waktu dan disiplin mengerjakan tugas", "Tidur larut malam setiap hari", "Menunda-nunda pekerjaan rumah", "Melanggar tata tertib sekolah", 0], ["Salah satu cara menjaga kelestarian hewan dan tumbuhan sebagai sesama makhluk ciptaan Allah Swt. adalah...", "Menangkap ikan dengan bahan peledak", "Tidak menyakiti hewan dan ikut melestarikan habitatnya", "Menebang pohon di hutan lindung", "Memburu satwa langka", 1], ["Ketika melihat teman membuang sampah sembarangan di halaman sekolah, sikap yang paling bijak adalah...", "Memarahinya di depan semua orang", "Mengingatkannya dengan sopan dan mengajaknya membuang ke tempat sampah", "Ikut membuang sampah di tempat yang sama", "Diam saja dan pura-pura tidak tahu", 1], ["Mengapa kita dilarang bersikap sombong meskipun memiliki ilmu pengetahuan yang tinggi?", "Karena ilmu manusia sangat sedikit dibanding ilmu dan kekuasaan Allah Swt.", "Karena ilmu tidak berguna", "Karena teman akan menjauh saja", "Karena tidak ada gunanya belajar", 0], ["Salah satu hikmah beriman kepada Allah melalui pengamatan alam semesta adalah...", "Hati menjadi tenang, bersyukur, dan semakin taat beribadah", "Menjadi takut keluar rumah", "Merasa paling hebat di dunia", "Malas berusaha dan berdoa", 0], ["Pesan utama dari Bab VI 'Alam Semesta sebagai Tanda Kekuasaan Allah Swt.' adalah mengajak kita untuk...", "Hanya mengagumi alam tanpa menjaganya", "Meyakini kebesaran Allah, rajin menuntut ilmu, dan aktif menjaga kelestarian alam", "Menggunakan sumber daya alam sebanyak-banyaknya", "Menghindari pelajaran sains", 1]];
 
 const CHARACTERS = [
-  { id: 'gatotkaca', name: 'Gatotkaca', veh: 'Becak Motor', stat: '⚡ SPEED', color: '#dc2626', accent: '#facc15', maxSpd: 1.04, accel: 1.0, turn: 1.0 },
-  { id: 'bima',      name: 'Bima',      veh: 'Gerobak Sapi', stat: '💪 POWER', color: '#b45309', accent: '#fde047', maxSpd: 1.01, accel: 0.96, turn: 0.96 },
-  { id: 'arjuna',    name: 'Arjuna',    veh: 'Dokar Klasik', stat: '⚖️ BALANCED', color: '#2563eb', accent: '#f8fafc', maxSpd: 1.0, accel: 1.0, turn: 1.04 },
-  { id: 'hanoman',   name: 'Hanoman',   veh: 'Sepeda Onthel', stat: '🚀 ACCEL', color: '#0f766e', accent: '#f8fafc', maxSpd: 0.99, accel: 1.12, turn: 1.06 },
-  { id: 'srikandi',  name: 'Srikandi',  veh: 'Bajaj Oranye', stat: '🎯 HANDLING', color: '#ea580c', accent: '#fde047', maxSpd: 0.99, accel: 1.04, turn: 1.15 },
-  { id: 'semar',     name: 'Semar',     veh: 'Bemo Klasik', stat: '🔥 TURBO+', color: '#15803d', accent: '#fef08a', maxSpd: 1.0, accel: 1.0, turn: 1.02 }
+  { id: 'gatotkaca', name: 'Gatotkaca', veh: 'Becak Motor',   stat: '⚡ SPEED',    color: 0xdc2626, accent: 0xfacc15, maxSpd: 1.04, accel: 1.0,  turn: 1.0 },
+  { id: 'bima',      name: 'Bima',      veh: 'Gerobak Sapi',  stat: '💪 POWER',    color: 0xb45309, accent: 0xfde047, maxSpd: 1.01, accel: 0.96, turn: 0.96 },
+  { id: 'arjuna',    name: 'Arjuna',    veh: 'Dokar Klasik',  stat: '⚖️ BALANCED', color: 0x2563eb, accent: 0xf8fafc, maxSpd: 1.0,  accel: 1.0,  turn: 1.04 },
+  { id: 'hanoman',   name: 'Hanoman',   veh: 'Sepeda Onthel', stat: '🚀 ACCEL',    color: 0x0f766e, accent: 0xf8fafc, maxSpd: 0.99, accel: 1.12, turn: 1.06 },
+  { id: 'srikandi',  name: 'Srikandi',  veh: 'Bajaj Oranye',  stat: '🎯 HANDLING', color: 0xea580c, accent: 0xfde047, maxSpd: 0.99, accel: 1.04, turn: 1.15 },
+  { id: 'semar',     name: 'Semar',     veh: 'Bemo Klasik',   stat: '🔥 TURBO+',   color: 0x15803d, accent: 0xfef08a, maxSpd: 1.0,  accel: 1.0,  turn: 1.02 }
 ];
 
 const LAP_THEMES = [
-  { name: 'Pagi Cerah', skyTop: '#0284c7', skyMid: '#38bdf8', skyBot: '#e0f2fe', mtn1: '#1e3a5f', mtn2: '#334155', night: false },
-  { name: 'Siang Terik', skyTop: '#0369a1', skyMid: '#0ea5e9', skyBot: '#fef3c7', mtn1: '#3f6212', mtn2: '#4d7c0f', night: false },
-  { name: 'Sore Senja', skyTop: '#4c1d95', skyMid: '#c2410c', skyBot: '#fdba74', mtn1: '#431407', mtn2: '#7c2d12', night: false },
-  { name: 'Malam Kota', skyTop: '#020617', skyMid: '#0f172a', skyBot: '#312e81', mtn1: '#020617', mtn2: '#1e1b4b', night: true }
+  { name: 'Pagi Cerah', sky: 0x38bdf8, fog: 0xbae6fd, sunColor: 0xfffbeb, sunInt: 1.15, ambColor: 0x93c5fd, ambInt: 0.65, night: false },
+  { name: 'Siang Terik', sky: 0x0284c7, fog: 0xfef3c7, sunColor: 0xfef08a, sunInt: 1.25, ambColor: 0xfde68a, ambInt: 0.70, night: false },
+  { name: 'Sore Senja',  sky: 0xc2410c, fog: 0xfdba74, sunColor: 0xfb923c, sunInt: 1.05, ambColor: 0x9a3412, ambInt: 0.60, night: false },
+  { name: 'Malam Kota',  sky: 0x090d1f, fog: 0x1e1b4b, sunColor: 0x818cf8, sunInt: 0.45, ambColor: 0x312e81, ambInt: 0.45, night: true }
 ];
-
-// ================= CTR MULTI-BIOME TRACK SEGMENTS (PER 10,000M LAP) =================
-// Memuat Jalan Raya, Jembatan Sungai, Terowongan Gunung, Jalan Desa/Sawah, Sirkuit Candi (Kelokan Tajam & Memutar), Sprint Akhir
-const TRACK_SEGMENTS = [
-  { start: 0,    end: 700,   zone: 'city',    label: '🛣️ JALAN RAYA',        curve: 0.0,   hill: 0.0,  turnText: '' },
-  { start: 700,  end: 1300,  zone: 'city',    label: '🛣️ JALAN RAYA',        curve: 0.75,  hill: 0.4,  turnText: '' },
-  { start: 1300, end: 1850,  zone: 'city',    label: '🛣️ KELOKAN KOTA',      curve: -1.45, hill: -0.3, turnText: '⬅️ TIKUNGAN TAJAM KIRI!' },
-  { start: 1850, end: 2650,  zone: 'bridge',  label: '🌉 JEMBATAN NUSANTARA',curve: 0.4,   hill: 1.1,  turnText: '' },
-  { start: 2650, end: 3350,  zone: 'bridge',  label: '🌉 JEMBATAN NUSANTARA',curve: -0.6,  hill: -1.1, turnText: '' },
-  { start: 3350, end: 4100,  zone: 'tunnel',  label: '🚇 TEROWONGAN GUNUNG', curve: 1.55,  hill: 0.2,  turnText: '➡️ BELOK TAJAM DI TEROWONGAN!' },
-  { start: 4100, end: 4850,  zone: 'tunnel',  label: '🚇 TEROWONGAN GUNUNG', curve: -1.1,  hill: -0.3, turnText: '' },
-  { start: 4850, end: 5650,  zone: 'village', label: '🌾 JALAN DESA & SAWAH',curve: 0.9,   hill: 0.8,  turnText: '' },
-  { start: 5650, end: 6450,  zone: 'village', label: '🌾 KELOKAN S SAWAH',   curve: -1.35, hill: -0.7, turnText: '⬅️ TIKUNGAN S KIRI!' },
-  { start: 6450, end: 7350,  zone: 'temple',  label: '🛕 SIRKUIT CANDI',     curve: 1.85,  hill: 0.5,  turnText: '🔄 KELOKAN MEMUTAR KANAN!!' },
-  { start: 7350, end: 8150,  zone: 'temple',  label: '🛕 SIRKUIT CANDI',     curve: -1.75, hill: -0.5, turnText: '🔄 KELOKAN MEMUTAR KIRI!!' },
-  { start: 8150, end: 8950,  zone: 'bridge',  label: '🌉 JEMBATAN LAYANG',   curve: 0.85,  hill: 0.9,  turnText: '' },
-  { start: 8950, end: 10000, zone: 'city',    label: '🏁 SPRINT GAPURA',     curve: 0.0,   hill: -0.6, turnText: '' }
-];
-
-const ZONE_PALETTES = {
-  city:    { off1: '#16a34a', off2: '#15803d', road1: '#374151', road2: '#1f2937', curb1: '#ef4444', curb2: '#f8fafc', shoulder1: '#94a3b8', shoulder2: '#64748b', line: '#fde047' },
-  bridge:  { off1: '#0284c7', off2: '#0369a1', road1: '#78350f', road2: '#92400e', curb1: '#dc2626', curb2: '#f8fafc', shoulder1: '#b91c1c', shoulder2: '#991b1b', line: '#fef08a' },
-  tunnel:  { off1: '#09090b', off2: '#18181b', road1: '#27272a', road2: '#18181b', curb1: '#f59e0b', curb2: '#111827', shoulder1: '#3f3f46', shoulder2: '#27272a', line: '#38bdf8' },
-  village: { off1: '#65a30d', off2: '#4d7c0f', road1: '#a16207', road2: '#854d0e', curb1: '#ca8a04', curb2: '#fef08a', shoulder1: '#713f12', shoulder2: '#5c330c', line: '#fde68a' },
-  temple:  { off1: '#57534e', off2: '#44403c', road1: '#64748b', road2: '#475569', curb1: '#d97706', curb2: '#fef3c7', shoulder1: '#78716c', shoulder2: '#57534e', line: '#facc15' }
-};
-
-function getTrackSegment(z) {
-  const lz = ((z % LAP_LENGTH) + LAP_LENGTH) % LAP_LENGTH;
-  for (let i = 0; i < TRACK_SEGMENTS.length; i++) {
-    if (lz >= TRACK_SEGMENTS[i].start && lz < TRACK_SEGMENTS[i].end) return TRACK_SEGMENTS[i];
-  }
-  return TRACK_SEGMENTS[0];
-}
-
-// Smoothly interpolated curve & hill so transitions feel fluid like CTR
-function getRoadCurve(z) {
-  const lz = ((z % LAP_LENGTH) + LAP_LENGTH) % LAP_LENGTH;
-  let segIdx = 0;
-  for (let i = 0; i < TRACK_SEGMENTS.length; i++) {
-    if (lz >= TRACK_SEGMENTS[i].start && lz < TRACK_SEGMENTS[i].end) { segIdx = i; break; }
-  }
-  const seg = TRACK_SEGMENTS[segIdx];
-  const next = TRACK_SEGMENTS[(segIdx + 1) % TRACK_SEGMENTS.length];
-  const distToEnd = seg.end - lz;
-  if (distToEnd < 120) {
-    const t = 1 - (distToEnd / 120);
-    return seg.curve * (1 - t) + next.curve * t;
-  }
-  return seg.curve;
-}
-
-function getRoadHill(z) {
-  const seg = getTrackSegment(z);
-  const lz = ((z % LAP_LENGTH) + LAP_LENGTH) % LAP_LENGTH;
-  const localT = (lz - seg.start) / (seg.end - seg.start);
-  return Math.sin(localT * Math.PI) * seg.hill * 38;
-}
-
-// Precompute 2D minimap points by integrating track curves
-const MINIMAP_PTS = [];
-(function buildMinimapPath() {
-  let x = 0, y = 0, ang = -Math.PI / 2;
-  const steps = 160;
-  const dz = LAP_LENGTH / steps;
-  for (let i = 0; i < steps; i++) {
-    const z = i * dz;
-    const seg = getTrackSegment(z);
-    ang += seg.curve * 0.042;
-    x += Math.cos(ang) * 4;
-    y += Math.sin(ang) * 4;
-    MINIMAP_PTS.push({ x, y, zone: seg.zone });
-  }
-  // Normalize to [-1, 1]
-  let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
-  MINIMAP_PTS.forEach(p => {
-    if (p.x < minX) minX = p.x; if (p.x > maxX) maxX = p.x;
-    if (p.y < minY) minY = p.y; if (p.y > maxY) maxY = p.y;
-  });
-  const span = Math.max(maxX - minX, maxY - minY) || 1;
-  const cx = (minX + maxX) / 2, cy = (minY + maxY) / 2;
-  MINIMAP_PTS.forEach(p => {
-    p.nx = (p.x - cx) / (span * 0.62);
-    p.ny = (p.y - cy) / (span * 0.62);
-  });
-})();
 
 // ================= WEB AUDIO RETRO ARCADE SFX =================
 let audioCtx = null;
 let soundEnabled = true;
-
 function initAudio() {
-  if (!audioCtx) {
-    const AC = window.AudioContext || window.webkitAudioContext;
-    if (AC) audioCtx = new AC();
-  }
+  if (!audioCtx) { const AC = window.AudioContext || window.webkitAudioContext; if (AC) audioCtx = new AC(); }
   if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
 }
 function toggleAudio() {
   soundEnabled = !soundEnabled;
   document.getElementById('btnAudio').textContent = soundEnabled ? '🔊' : '🔇';
 }
-function playTone(freq, dur, type = 'square', vol = 0.08, slideTo = null) {
+function playTone(freq, dur, type = 'square', vol = 0.07, slideTo = null) {
   if (!soundEnabled) return;
   try {
-    initAudio();
-    if (!audioCtx) return;
-    const osc = audioCtx.createOscillator();
-    const gain = audioCtx.createGain();
-    osc.type = type;
-    osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+    initAudio(); if (!audioCtx) return;
+    const osc = audioCtx.createOscillator(), gain = audioCtx.createGain();
+    osc.type = type; osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
     if (slideTo) osc.frequency.exponentialRampToValueAtTime(slideTo, audioCtx.currentTime + dur);
     gain.gain.setValueAtTime(vol, audioCtx.currentTime);
     gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
@@ -681,14 +585,14 @@ function playTone(freq, dur, type = 'square', vol = 0.08, slideTo = null) {
   } catch(e) {}
 }
 const sfx = {
-  beep: () => playTone(520, 0.14, 'square', 0.08),
-  go: () => playTone(880, 0.35, 'sawtooth', 0.1, 1180),
-  coin: () => { playTone(987, 0.08, 'sine', 0.09); setTimeout(() => playTone(1318, 0.14, 'sine', 0.09), 70); },
-  crate: () => playTone(260, 0.18, 'triangle', 0.12, 620),
-  turbo: () => playTone(220, 0.45, 'sawtooth', 0.09, 760),
-  bump: () => { playTone(140, 0.18, 'sawtooth', 0.13, 60); playTone(95, 0.22, 'square', 0.1, 45); },
-  wrong: () => playTone(220, 0.3, 'sawtooth', 0.09, 95),
-  lap: () => { playTone(523, 0.1, 'square', 0.08); setTimeout(() => playTone(659, 0.1, 'square', 0.08), 110); setTimeout(() => playTone(784, 0.25, 'square', 0.09), 220); }
+  beep:  () => playTone(520, 0.14, 'square', 0.07),
+  go:    () => playTone(880, 0.35, 'sawtooth', 0.09, 1180),
+  coin:  () => { playTone(987, 0.08, 'sine', 0.08); setTimeout(() => playTone(1318, 0.14, 'sine', 0.08), 70); },
+  crate: () => playTone(260, 0.18, 'triangle', 0.11, 620),
+  turbo: () => playTone(220, 0.45, 'sawtooth', 0.08, 760),
+  bump:  () => { playTone(140, 0.18, 'sawtooth', 0.12, 60); playTone(95, 0.22, 'square', 0.09, 45); },
+  wrong: () => playTone(220, 0.3, 'sawtooth', 0.08, 95),
+  lap:   () => { playTone(523, 0.1, 'square', 0.07); setTimeout(() => playTone(659, 0.1, 'square', 0.07), 110); setTimeout(() => playTone(784, 0.25, 'square', 0.08), 220); }
 };
 
 // ================= STATE =================
@@ -699,8 +603,6 @@ let roomToken = '';
 let isTeacher = false;
 let onlinePlayers = {};
 let myId = 'P_' + Math.random().toString(36).slice(2, 9);
-
-
 
 let raceActive = false;
 let countdownActive = false;
@@ -715,6 +617,7 @@ let lastZoneLabel = '';
 let player = {
   name: '', cls: '7A', charId: 'gatotkaca',
   dist: 0, lap: 1, x: 0, speed: 0,
+  steerVisual: 0, driftSpark: 0,
   turboTimer: 0, spinTimer: 0, bumpStunTimer: 0, raziaTimer: 60,
   score: 0, correct: 0, totalAns: 0, violations: 0,
   finished: false
@@ -722,145 +625,736 @@ let player = {
 
 let aiRacers = [];
 let roadObjects = [];
-let roadsideProps = [];
-let particles = [];
 let questionPool = [];
 let keys = { left: false, right: false, brake: false };
 
-// ================= DETAILED VEHICLE & WAYANG SPRITE RENDERER =================
-function drawVehicleSprite(c, charId, x, y, s, opts = {}) {
-  const tilt = opts.tilt || 0;
-  const spin = opts.spin || 0;
-  const turbo = opts.turbo || false;
-  const night = opts.night || false;
-  const wheelSpin = Math.sin((opts.dist || 0) * 0.8) * 2 * s;
-
-  c.save();
-  c.translate(x, y);
-  c.rotate(spin > 0 ? spin * 9 : tilt);
-
-  // Ground Shadow
-  c.fillStyle = 'rgba(0,0,0,0.45)';
-  c.beginPath(); c.ellipse(0, 14*s, 46*s, 11*s, 0, 0, Math.PI * 2); c.fill();
-
-  // CTR Sacred Fire Turbo Flames
-  if (turbo) {
-    const fl = 28*s + Math.random() * 24*s;
-    [-18*s, 18*s].forEach(ex => {
-      c.fillStyle = '#38bdf8';
-      c.beginPath(); c.moveTo(ex - 9*s, 6*s); c.lineTo(ex, 12*s + fl); c.lineTo(ex + 9*s, 6*s); c.fill();
-      c.fillStyle = '#f97316';
-      c.beginPath(); c.moveTo(ex - 6*s, 6*s); c.lineTo(ex, 8*s + fl*0.72); c.lineTo(ex + 6*s, 6*s); c.fill();
-      c.fillStyle = '#fef08a';
-      c.beginPath(); c.moveTo(ex - 3*s, 6*s); c.lineTo(ex, 6*s + fl*0.42); c.lineTo(ex + 3*s, 6*s); c.fill();
-    });
-  }
-
-  function drawTire(tx, ty, tw, th, wooden = false) {
-    c.fillStyle = wooden ? '#78350f' : '#111827';
-    c.beginPath(); c.roundRect(tx - tw/2, ty - th/2, tw, th, 4*s); c.fill();
-    c.strokeStyle = wooden ? '#d97706' : '#374151'; c.lineWidth = Math.max(1, 2*s); c.stroke();
-    c.fillStyle = wooden ? '#b45309' : '#4b5563';
-    c.fillRect(tx - tw/2 + 2*s, ty - th*0.25 + wheelSpin*0.5, tw - 4*s, 3*s);
-    c.fillRect(tx - tw/2 + 2*s, ty + th*0.15 + wheelSpin*0.5, tw - 4*s, 3*s);
-  }
-
-  if (charId === 'srikandi') {
-    drawTire(-34*s, 2*s, 13*s, 26*s); drawTire(34*s, 2*s, 13*s, 26*s);
-    c.fillStyle = '#64748b'; c.fillRect(16*s, 4*s, 10*s, 8*s);
-    c.fillStyle = '#ea580c'; c.beginPath(); c.roundRect(-34*s, -26*s, 68*s, 32*s, 8*s); c.fill();
-    c.strokeStyle = '#7c2d12'; c.lineWidth = 2*s; c.stroke();
-    c.fillStyle = '#1e293b';
-    c.beginPath(); c.moveTo(-30*s, -24*s); c.lineTo(-24*s, -56*s); c.lineTo(24*s, -56*s); c.lineTo(30*s, -24*s); c.closePath(); c.fill();
-    c.fillStyle = '#38bdf8'; c.beginPath(); c.roundRect(-18*s, -49*s, 36*s, 19*s, 4*s); c.fill();
-    c.fillStyle = '#fed7aa'; c.beginPath(); c.arc(0, -37*s, 8*s, 0, Math.PI*2); c.fill();
-    c.fillStyle = '#111827'; c.beginPath(); c.arc(0, -40*s, 8.5*s, Math.PI, 0); c.fill();
-    c.fillStyle = '#facc15'; c.fillRect(-8*s, -43*s, 16*s, 3*s);
-    c.fillStyle = '#ef4444'; c.fillRect(-28*s, -16*s, 10*s, 7*s); c.fillRect(18*s, -16*s, 10*s, 7*s);
-    c.fillStyle = '#111827'; c.fillRect(-12*s, -12*s, 24*s, 9*s);
-    c.fillStyle = '#fff'; c.font = `bold ${Math.max(6, Math.floor(7*s))}px monospace`; c.textAlign = 'center';
-    c.fillText('B 707 GP', 0, -5*s);
-  }
-  else if (charId === 'gatotkaca') {
-    drawTire(-36*s, 0, 12*s, 28*s); drawTire(36*s, 0, 12*s, 28*s);
-    c.fillStyle = '#dc2626'; c.beginPath(); c.roundRect(-34*s, -24*s, 68*s, 28*s, 8*s); c.fill();
-    c.fillStyle = '#facc15'; c.fillRect(-34*s, -14*s, 68*s, 5*s);
-    c.strokeStyle = '#7f1d1d'; c.lineWidth = 2*s; c.strokeRect(-34*s, -24*s, 68*s, 28*s);
-    c.fillStyle = '#1e3a8a'; c.beginPath(); c.arc(0, -24*s, 32*s, Math.PI, 0); c.fill();
-    c.strokeStyle = '#fde047'; c.lineWidth = 2.5*s; c.stroke();
-    c.fillStyle = '#f59e0b';
-    c.beginPath(); c.moveTo(-12*s, -34*s); c.lineTo(-42*s, -54*s); c.lineTo(-34*s, -28*s); c.closePath(); c.fill();
-    c.beginPath(); c.moveTo(12*s, -34*s); c.lineTo(42*s, -54*s); c.lineTo(34*s, -28*s); c.closePath(); c.fill();
-    c.fillStyle = '#991b1b'; c.beginPath(); c.roundRect(-14*s, -44*s, 28*s, 24*s, 6*s); c.fill();
-    c.fillStyle = '#fde047'; c.beginPath(); c.arc(0, -33*s, 5*s, 0, Math.PI*2); c.fill();
-    c.fillStyle = '#fed7aa'; c.beginPath(); c.arc(0, -52*s, 10*s, 0, Math.PI*2); c.fill();
-    c.fillStyle = '#f59e0b'; c.beginPath(); c.moveTo(-10*s, -56*s); c.lineTo(0, -76*s); c.lineTo(10*s, -56*s); c.closePath(); c.fill();
-  }
-  else if (charId === 'bima') {
-    drawTire(-38*s, -4*s, 11*s, 36*s, true); drawTire(38*s, -4*s, 11*s, 36*s, true);
-    c.fillStyle = '#92400e'; c.beginPath(); c.roundRect(-34*s, -26*s, 68*s, 30*s, 4*s); c.fill();
-    c.strokeStyle = '#451a03'; c.lineWidth = 2*s; c.stroke();
-    c.beginPath(); c.moveTo(-34*s, -16*s); c.lineTo(34*s, -16*s); c.moveTo(-34*s, -6*s); c.lineTo(34*s, -6*s); c.stroke();
-    c.fillStyle = '#d97706'; c.beginPath(); c.arc(0, -26*s, 34*s, Math.PI, 0); c.fill();
-    c.strokeStyle = '#78350f'; c.lineWidth = 2.5*s; c.stroke();
-    c.fillStyle = '#ea580c'; c.beginPath(); c.roundRect(-18*s, -48*s, 36*s, 24*s, 8*s); c.fill();
-    c.fillStyle = '#f8fafc'; c.fillRect(-14*s, -30*s, 14*s, 8*s);
-    c.fillStyle = '#111827'; c.fillRect(0, -30*s, 14*s, 8*s);
-    c.fillStyle = '#fdba74'; c.beginPath(); c.arc(0, -56*s, 11*s, 0, Math.PI*2); c.fill();
-    c.fillStyle = '#111827'; c.beginPath(); c.arc(0, -64*s, 10*s, 0, Math.PI*2); c.fill();
-    c.strokeStyle = '#facc15'; c.lineWidth = 2.5*s;
-    c.beginPath(); c.arc(0, -64*s, 12*s, Math.PI*0.8, Math.PI*2.2); c.stroke();
-  }
-  else if (charId === 'arjuna') {
-    drawTire(-37*s, -4*s, 10*s, 36*s, true); drawTire(37*s, -4*s, 10*s, 36*s, true);
-    c.fillStyle = '#1d4ed8'; c.beginPath(); c.roundRect(-32*s, -26*s, 64*s, 28*s, 8*s); c.fill();
-    c.strokeStyle = '#fde047'; c.lineWidth = 2.5*s; c.stroke();
-    c.fillStyle = night ? '#fef08a' : '#facc15';
-    c.beginPath(); c.arc(-34*s, -34*s, 5*s, 0, Math.PI*2); c.arc(34*s, -34*s, 5*s, 0, Math.PI*2); c.fill();
-    c.fillStyle = '#3b82f6'; c.beginPath(); c.roundRect(-12*s, -46*s, 24*s, 22*s, 6*s); c.fill();
-    c.strokeStyle = '#facc15'; c.lineWidth = 3*s;
-    c.beginPath(); c.moveTo(-10*s, -26*s); c.lineTo(14*s, -54*s); c.stroke();
-    c.fillStyle = '#fed7aa'; c.beginPath(); c.arc(0, -54*s, 9.5*s, 0, Math.PI*2); c.fill();
-    c.fillStyle = '#0f172a'; c.beginPath(); c.arc(0, -62*s, 8.5*s, 0, Math.PI*2); c.fill();
-    c.fillStyle = '#fde047'; c.fillRect(-10*s, -58*s, 20*s, 3*s);
-  }
-  else if (charId === 'hanoman') {
-    drawTire(0, 2*s, 11*s, 32*s);
-    c.strokeStyle = '#cbd5e1'; c.lineWidth = 3*s;
-    c.beginPath(); c.arc(0, -4*s, 16*s, Math.PI*1.1, Math.PI*1.9); c.stroke();
-    c.fillStyle = '#0f766e'; c.fillRect(-14*s, -20*s, 28*s, 6*s);
-    c.strokeStyle = '#e2e8f0'; c.lineWidth = 3.5*s;
-    c.beginPath(); c.moveTo(-28*s, -42*s); c.quadraticCurveTo(0, -48*s, 28*s, -42*s); c.stroke();
-    c.strokeStyle = '#f8fafc'; c.lineWidth = 4.5*s;
-    c.beginPath(); c.moveTo(8*s, -22*s); c.quadraticCurveTo(32*s, -34*s + Math.sin(globalTick*0.2)*6*s, 26*s, -56*s); c.stroke();
-    c.fillStyle = '#f8fafc'; c.beginPath(); c.roundRect(-13*s, -46*s, 26*s, 26*s, 8*s); c.fill();
-    c.fillStyle = '#111827'; c.fillRect(-13*s, -26*s, 13*s, 6*s);
-    c.fillStyle = '#f8fafc'; c.beginPath(); c.arc(0, -54*s, 10*s, 0, Math.PI*2); c.fill();
-    c.fillStyle = '#f59e0b'; c.fillRect(-9*s, -61*s, 18*s, 4*s);
-  }
-  else {
-    drawTire(-34*s, 2*s, 13*s, 26*s); drawTire(34*s, 2*s, 13*s, 26*s);
-    c.fillStyle = '#15803d'; c.beginPath(); c.roundRect(-34*s, -48*s, 68*s, 52*s, 10*s); c.fill();
-    c.fillStyle = '#fef08a'; c.fillRect(-34*s, -20*s, 68*s, 6*s);
-    c.strokeStyle = '#052e16'; c.lineWidth = 2*s; c.strokeRect(-34*s, -48*s, 68*s, 52*s);
-    c.fillStyle = '#7dd3fc'; c.beginPath(); c.roundRect(-22*s, -42*s, 44*s, 18*s, 4*s); c.fill();
-    c.fillStyle = '#111827'; c.beginPath(); c.arc(0, -31*s, 9*s, 0, Math.PI*2); c.fill();
-    c.fillStyle = '#f8fafc'; c.beginPath(); c.arc(0, -40*s, 4*s, 0, Math.PI*2); c.fill();
-    c.fillStyle = '#94a3b8'; c.fillRect(-36*s, -4*s, 72*s, 6*s);
-    c.fillStyle = '#ef4444'; c.fillRect(-28*s, -12*s, 9*s, 6*s); c.fillRect(19*s, -12*s, 9*s, 6*s);
-  }
-
-  if (night && opts.isPlayer) {
-    const grd = c.createLinearGradient(0, -30*s, 0, -160*s);
-    grd.addColorStop(0, 'rgba(254, 240, 138, 0.3)');
-    grd.addColorStop(1, 'rgba(254, 240, 138, 0)');
-    c.fillStyle = grd;
-    c.beginPath(); c.moveTo(-25*s, -30*s); c.lineTo(-85*s, -160*s); c.lineTo(85*s, -160*s); c.lineTo(25*s, -30*s); c.fill();
-  }
-  c.restore();
+// ================= PROCEDURAL PS1-STYLE CANVAS TEXTURES =================
+function makeCanvasTex(w, h, drawFn, repeatX = 1, repeatY = 1) {
+  const c = document.createElement('canvas'); c.width = w; c.height = h;
+  drawFn(c.getContext('2d'), w, h);
+  const t = new THREE.CanvasTexture(c);
+  t.wrapS = THREE.RepeatWrapping; t.wrapT = THREE.RepeatWrapping;
+  t.repeat.set(repeatX, repeatY);
+  return t;
 }
 
-// ================= INIT UI & CHARACTER PREVIEW =================
+const TEX = {};
+function initTextures() {
+  // Asphalt road with yellow dashed center & red-white curbs
+  TEX.road = makeCanvasTex(256, 256, (c, w, h) => {
+    c.fillStyle = '#334155'; c.fillRect(0, 0, w, h);
+    // Subtle asphalt noise
+    for (let i = 0; i < 650; i++) {
+      c.fillStyle = i % 2 ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.12)';
+      c.fillRect(Math.random()*w, Math.random()*h, 3, 3);
+    }
+    // Red-white CTR curbs on left & right edges
+    for (let y = 0; y < h; y += 32) {
+      c.fillStyle = (y/32) % 2 === 0 ? '#ef4444' : '#f8fafc';
+      c.fillRect(0, y, 18, 32); c.fillRect(w - 18, y, 18, 32);
+    }
+    // White edge lines
+    c.fillStyle = '#e2e8f0'; c.fillRect(20, 0, 4, h); c.fillRect(w - 24, 0, 4, h);
+    // Yellow dashed center line
+    c.fillStyle = '#fde047';
+    c.fillRect(w/2 - 4, 24, 8, 96); c.fillRect(w/2 - 4, 152, 8, 88);
+  });
+
+  // CTR Wooden '?' Crate
+  TEX.crate = makeCanvasTex(128, 128, (c, w, h) => {
+    c.fillStyle = '#92400e'; c.fillRect(0, 0, w, h);
+    c.fillStyle = '#d97706'; c.fillRect(10, 10, w-20, h-20);
+    c.strokeStyle = '#78350f'; c.lineWidth = 6;
+    c.strokeRect(4, 4, w-8, h-8);
+    c.beginPath(); c.moveTo(10, 42); c.lineTo(w-10, 42); c.moveTo(10, 86); c.lineTo(w-10, 86); c.stroke();
+    c.strokeStyle = '#fde047'; c.lineWidth = 4; c.strokeRect(12, 12, w-24, h-24);
+    c.fillStyle = '#fff'; c.strokeStyle = '#000'; c.lineWidth = 8;
+    c.font = '900 84px Impact, Arial Black, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
+    c.strokeText('?', w/2, h/2 + 4); c.fillText('?', w/2, h/2 + 4);
+  });
+
+  // Checkered Finish Banner
+  TEX.checker = makeCanvasTex(256, 64, (c, w, h) => {
+    for (let x = 0; x < w; x += 16) for (let y = 0; y < h; y += 16) {
+      c.fillStyle = ((x/16 + y/16) % 2 === 0) ? '#111' : '#fff';
+      c.fillRect(x, y, 16, 16);
+    }
+  });
+
+  // Minimarket facade
+  TEX.minimarket = makeCanvasTex(256, 128, (c, w, h) => {
+    c.fillStyle = '#f1f5f9'; c.fillRect(0, 0, w, h);
+    c.fillStyle = '#dc2626'; c.fillRect(0, 0, w, 24);
+    c.fillStyle = '#2563eb'; c.fillRect(0, 24, w, 18);
+    c.fillStyle = '#facc15'; c.fillRect(0, 42, w, 12);
+    c.fillStyle = '#fff'; c.font = '900 18px sans-serif'; c.textAlign = 'center';
+    c.fillText('MINIMARKET', w/2, 18);
+    c.fillStyle = '#7dd3fc'; c.fillRect(28, 60, w-56, h-60);
+    c.strokeStyle = '#1e293b'; c.lineWidth = 4; c.strokeRect(28, 60, w-56, h-60);
+    c.beginPath(); c.moveTo(w/2, 60); c.lineTo(w/2, h); c.stroke();
+  });
+
+  // Sharp turn chevron sign
+  TEX.chevronR = makeCanvasTex(128, 64, (c, w, h) => {
+    c.fillStyle = '#facc15'; c.fillRect(0, 0, w, h);
+    c.strokeStyle = '#000'; c.lineWidth = 6; c.strokeRect(3, 3, w-6, h-6);
+    c.fillStyle = '#000'; c.font = '900 44px Impact, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
+    c.fillText('>>>', w/2, h/2 + 2);
+  });
+  TEX.chevronL = makeCanvasTex(128, 64, (c, w, h) => {
+    c.fillStyle = '#facc15'; c.fillRect(0, 0, w, h);
+    c.strokeStyle = '#000'; c.lineWidth = 6; c.strokeRect(3, 3, w-6, h-6);
+    c.fillStyle = '#000'; c.font = '900 44px Impact, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
+    c.fillText('<<<', w/2, h/2 + 2);
+  });
+}
+
+// ================= TRUE 3D CLOSED CIRCUIT SPLINE (CTR MULTI-BIOME) =================
+// 10,000m closed 3D loop with: City -> Bridge over Water -> Mountain Tunnel -> Village S-Curves -> Temple Hairpin Loop -> Flyover -> Sprint!
+const CIRCUIT_WAYPOINTS = [
+  // [x, y, z] — scaled around ~10,000m perimeter!
+  [0,     0,   0],       // 0.00 Start / Finish Gapura (Jalan Raya)
+  [0,     0,  -480],     // 0.04 Sprint lurus awal
+  [120,   6,  -950],     // 0.09 Kelokan kanan kota
+  [480,   10, -1300],    // 0.14 Tikungan tajam kota
+  [920,   28, -1250],    // 0.19 Naik ke Jembatan Nusantara
+  [1350,  34, -950],     // 0.24 Puncak Jembatan di atas air biru
+  [1620,  18, -520],     // 0.29 Turun jembatan
+  [1720,  6,  -50],      // 0.34 Masuk Terowongan Gunung
+  [1580,  4,   450],     // 0.39 Belok tajam di dalam Terowongan
+  [1180,  10,  780],     // 0.45 Keluar Terowongan -> Jalan Desa
+  [760,   20,  680],     // 0.50 Kelokan S Sawah 1
+  [460,   14,  1020],    // 0.55 Kelokan S Sawah 2
+  [120,   8,   1380],    // 0.60 Masuk Sirkuit Candi
+  [-380,  18,  1560],    // 0.66 Kelokan Memutar Candi (Hairpin 1)
+  [-860,  22,  1320],    // 0.71 Kelokan Memutar Candi (Hairpin 2)
+  [-920,  14,  840],     // 0.76 Keluar Candi
+  [-580,  30,  560],     // 0.81 Naik Jembatan Layang
+  [-320,  26,  240],     // 0.87 Tikungan akhir jembatan
+  [-120,  8,   360],     // 0.93 Masuk jalur lurus sprint akhir
+  [0,     0,   220]      // 0.97 Menuju Gapura Finis
+];
+
+const ZONE_RANGES = [
+  { u0: 0.00, u1: 0.18, zone: 'city',    label: '🛣️ JALAN RAYA KOTA',   roadCol: 0x334155 },
+  { u0: 0.18, u1: 0.33, zone: 'bridge',  label: '🌉 JEMBATAN NUSANTARA', roadCol: 0x7c2d12 },
+  { u0: 0.33, u1: 0.47, zone: 'tunnel',  label: '🚇 TEROWONGAN GUNUNG',  roadCol: 0x27272a },
+  { u0: 0.47, u1: 0.61, zone: 'village', label: '🌾 JALAN DESA & SAWAH', roadCol: 0x92400e },
+  { u0: 0.61, u1: 0.79, zone: 'temple',  label: '🛕 SIRKUIT CANDI',      roadCol: 0x57534e },
+  { u0: 0.79, u1: 0.90, zone: 'bridge',  label: '🌉 JEMBATAN LAYANG',    roadCol: 0x7c2d12 },
+  { u0: 0.90, u1: 1.01, zone: 'city',    label: '🏁 SPRINT GAPURA',      roadCol: 0x334155 }
+];
+
+function getZoneAtU(u) {
+  const uu = ((u % 1) + 1) % 1;
+  for (let i = 0; i < ZONE_RANGES.length; i++) {
+    if (uu >= ZONE_RANGES[i].u0 && uu < ZONE_RANGES[i].u1) return ZONE_RANGES[i];
+  }
+  return ZONE_RANGES[0];
+}
+
+let trackCurve = null;
+let minimapNormPts = [];
+const UP_VEC = new THREE.Vector3(0, 1, 0);
+
+function initTrackCurve() {
+  const pts = CIRCUIT_WAYPOINTS.map(p => new THREE.Vector3(p[0], p[1], p[2]));
+  trackCurve = new THREE.CatmullRomCurve3(pts, true, 'catmullrom', 0.5);
+
+  // Build exact 2D minimap from 3D spline
+  minimapNormPts = [];
+  let minX = Infinity, maxX = -Infinity, minZ = Infinity, maxZ = -Infinity;
+  for (let i = 0; i < 160; i++) {
+    const p = trackCurve.getPointAt(i / 160);
+    if (p.x < minX) minX = p.x; if (p.x > maxX) maxX = p.x;
+    if (p.z < minZ) minZ = p.z; if (p.z > maxZ) maxZ = p.z;
+    minimapNormPts.push({ x: p.x, z: p.z });
+  }
+  const span = Math.max(maxX - minX, maxZ - minZ) || 1;
+  const cx = (minX + maxX) / 2, cz = (minZ + maxZ) / 2;
+  minimapNormPts.forEach(p => {
+    p.nx = (p.x - cx) / (span * 0.58);
+    p.ny = (p.z - cz) / (span * 0.58);
+  });
+}
+
+function getTrackFrame(dist) {
+  const u = ((dist % LAP_LENGTH) + LAP_LENGTH) % LAP_LENGTH / LAP_LENGTH;
+  const pos = trackCurve.getPointAt(u);
+  const tan = trackCurve.getTangentAt(u).normalize();
+  const right = new THREE.Vector3().crossVectors(tan, UP_VEC).normalize();
+  // Curvature estimate for leaning & centrifugal force
+  const uNext = (u + 0.008) % 1;
+  const tanNext = trackCurve.getTangentAt(uNext).normalize();
+  const turnSign = new THREE.Vector3().crossVectors(tan, tanNext).y; // +left, -right
+  return { u, pos, tan, right, curvature: -turnSign }; // +right, -left
+}
+
+// ================= 3D INDONESIAN VEHICLE + WAYANG BUILDER =================
+function build3DVehicle(charId) {
+  const ch = CHARACTERS.find(c => c.id === charId) || CHARACTERS[0];
+  const root = new THREE.Group();
+  const body = new THREE.Group(); // tilts/banks on turns!
+  const rider = new THREE.Group(); // leans even deeper into turns!
+  const wheels = [];
+  const flames = [];
+
+  const mat = (col, flat = true) => new THREE.MeshLambertMaterial({ color: col, flatShading: flat });
+  const emissiveMat = (col) => new THREE.MeshBasicMaterial({ color: col });
+
+  // Ground shadow disc
+  const shad = new THREE.Mesh(new THREE.CircleGeometry(2.4, 14), new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.42 }));
+  shad.rotation.x = -Math.PI / 2; shad.position.y = 0.06;
+  root.add(shad);
+
+  function addWheel(x, y, z, r = 0.65, w = 0.45, col = 0x111827, rimCol = 0x94a3b8) {
+    const wg = new THREE.Group();
+    const tire = new THREE.Mesh(new THREE.CylinderGeometry(r, r, w, 12), mat(col));
+    tire.rotation.z = Math.PI / 2;
+    const rim = new THREE.Mesh(new THREE.CylinderGeometry(r*0.52, r*0.52, w+0.04, 8), mat(rimCol));
+    rim.rotation.z = Math.PI / 2;
+    wg.add(tire, rim);
+    wg.position.set(x, y, z);
+    body.add(wg);
+    wheels.push(wg);
+  }
+
+  // Dual CTR Sacred Fire Exhaust Flames
+  [-0.75, 0.75].forEach(ex => {
+    const fg = new THREE.Group();
+    const outer = new THREE.Mesh(new THREE.ConeGeometry(0.42, 2.5, 8), new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.85 }));
+    outer.rotation.x = Math.PI / 2; outer.position.z = 1.2;
+    const inner = new THREE.Mesh(new THREE.ConeGeometry(0.24, 1.6, 8), new THREE.MeshBasicMaterial({ color: 0xfde047 }));
+    inner.rotation.x = Math.PI / 2; inner.position.z = 0.85;
+    fg.add(outer, inner);
+    fg.position.set(ex, 0.75, 1.9);
+    fg.visible = false;
+    body.add(fg);
+    flames.push(fg);
+  });
+
+  // Base Wayang Head helper
+  function addHead(y, skinCol = 0xfed7aa, crownType = 'mahkota') {
+    const head = new THREE.Mesh(new THREE.SphereGeometry(0.48, 10, 10), mat(skinCol));
+    head.position.set(0, y, 0);
+    rider.add(head);
+    if (crownType === 'mahkota') {
+      const cr = new THREE.Mesh(new THREE.ConeGeometry(0.46, 0.95, 6), mat(0xf59e0b));
+      cr.position.set(0, y + 0.65, 0); rider.add(cr);
+    } else if (crownType === 'gelung') {
+      const gl = new THREE.Mesh(new THREE.SphereGeometry(0.42, 8, 8), mat(0x111827));
+      gl.position.set(0, y + 0.38, 0.22); rider.add(gl);
+      const band = new THREE.Mesh(new THREE.TorusGeometry(0.45, 0.08, 6, 12), mat(0xfacc15));
+      band.rotation.x = Math.PI / 2; band.position.set(0, y + 0.15, 0); rider.add(band);
+    } else if (crownType === 'kuncung') {
+      const hair = new THREE.Mesh(new THREE.SphereGeometry(0.5, 8, 8), mat(0x111827));
+      hair.position.set(0, y + 0.1, 0.08); rider.add(hair);
+      const kunc = new THREE.Mesh(new THREE.SphereGeometry(0.18, 6, 6), mat(0xf8fafc));
+      kunc.position.set(0, y + 0.56, -0.15); rider.add(kunc);
+    } else {
+      const band = new THREE.Mesh(new THREE.TorusGeometry(0.46, 0.1, 6, 12), mat(0xf59e0b));
+      band.rotation.x = Math.PI / 2; band.position.set(0, y + 0.2, 0); rider.add(band);
+    }
+  }
+
+  // ---- 6 DISTINCT 3D INDONESIAN VEHICLES ----
+  if (charId === 'gatotkaca') {
+    // BECAK MOTOR (BENTOR) + GATOTKACA WINGS
+    addWheel(-1.35, 0.65, -1.2); addWheel(1.35, 0.65, -1.2); addWheel(0, 0.65, 1.4);
+    const chas = new THREE.Mesh(new THREE.BoxGeometry(2.3, 0.9, 3.2), mat(0xdc2626));
+    chas.position.set(0, 0.95, 0); body.add(chas);
+    const stripe = new THREE.Mesh(new THREE.BoxGeometry(2.38, 0.22, 3.25), mat(0xfacc15));
+    stripe.position.set(0, 1.0, 0); body.add(stripe);
+    // Canopy front
+    const hood = new THREE.Mesh(new THREE.CylinderGeometry(1.15, 1.15, 1.4, 10, 1, false, 0, Math.PI), mat(0x1e3a8a));
+    hood.rotation.z = Math.PI / 2; hood.rotation.y = Math.PI / 2; hood.position.set(0, 1.4, -0.9); body.add(hood);
+    // Gatotkaca torso + golden wings
+    const torso = new THREE.Mesh(new THREE.BoxGeometry(1.0, 1.1, 0.65), mat(0x991b1b));
+    torso.position.set(0, 2.0, 0.2); rider.add(torso);
+    const star = new THREE.Mesh(new THREE.OctahedronGeometry(0.28), mat(0xfde047));
+    star.position.set(0, 2.05, 0.56); rider.add(star);
+    [-1, 1].forEach(sd => {
+      const wing = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.55, 0.14), mat(0xf59e0b));
+      wing.position.set(sd * 1.05, 2.25, 0.45); wing.rotation.z = sd * 0.35; wing.rotation.y = -sd * 0.25;
+      rider.add(wing);
+    });
+    addHead(2.9, 0xfed7aa, 'mahkota');
+  }
+  else if (charId === 'bima') {
+    // GEROBAK SAPI / PEDATI + BIMA
+    addWheel(-1.5, 0.95, 0.3, 0.95, 0.3, 0x78350f, 0xd97706);
+    addWheel(1.5, 0.95, 0.3, 0.95, 0.3, 0x78350f, 0xd97706);
+    addWheel(0, 0.55, -1.5, 0.55, 0.35, 0x78350f, 0xd97706);
+    const bed = new THREE.Mesh(new THREE.BoxGeometry(2.5, 1.0, 3.4), mat(0x92400e));
+    bed.position.set(0, 1.1, 0); body.add(bed);
+    const roof = new THREE.Mesh(new THREE.CylinderGeometry(1.3, 1.3, 2.2, 10, 1, false, 0, Math.PI), mat(0xd97706));
+    roof.rotation.x = Math.PI / 2; roof.rotation.z = Math.PI / 2; roof.position.set(0, 1.65, -0.5); body.add(roof);
+    const torso = new THREE.Mesh(new THREE.BoxGeometry(1.25, 1.2, 0.75), mat(0xea580c));
+    torso.position.set(0, 2.2, 0.55); rider.add(torso);
+    const pol1 = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.45, 0.8), mat(0xf8fafc)); pol1.position.set(-0.31, 1.7, 0.55); rider.add(pol1);
+    const pol2 = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.45, 0.8), mat(0x111827)); pol2.position.set(0.31, 1.7, 0.55); rider.add(pol2);
+    addHead(3.15, 0xfdba74, 'gelung');
+  }
+  else if (charId === 'arjuna') {
+    // DOKAR KLASIK + ARJUNA
+    addWheel(-1.45, 0.9, 0.4, 0.9, 0.25, 0x451a03, 0xfacc15);
+    addWheel(1.45, 0.9, 0.4, 0.9, 0.25, 0x451a03, 0xfacc15);
+    addWheel(0, 0.55, -1.4, 0.55, 0.3, 0x451a03, 0xfacc15);
+    const cart = new THREE.Mesh(new THREE.BoxGeometry(2.3, 1.05, 3.1), mat(0x1d4ed8));
+    cart.position.set(0, 1.05, 0); body.add(cart);
+    const trim = new THREE.Mesh(new THREE.BoxGeometry(2.38, 0.18, 3.16), mat(0xfde047));
+    trim.position.set(0, 1.48, 0); body.add(trim);
+    [-1.25, 1.25].forEach(lx => {
+      const lamp = new THREE.Mesh(new THREE.SphereGeometry(0.22, 8, 8), emissiveMat(0xfef08a));
+      lamp.position.set(lx, 1.8, -0.6); body.add(lamp);
+    });
+    const torso = new THREE.Mesh(new THREE.BoxGeometry(0.95, 1.1, 0.6), mat(0x3b82f6));
+    torso.position.set(0, 2.05, 0.2); rider.add(torso);
+    const bow = new THREE.Mesh(new THREE.TorusGeometry(0.75, 0.08, 6, 12, Math.PI), mat(0xfacc15));
+    bow.position.set(0.2, 2.1, 0.55); bow.rotation.z = -0.5; rider.add(bow);
+    addHead(2.95, 0xfed7aa, 'gelung');
+  }
+  else if (charId === 'hanoman') {
+    // SEPEDA ONTHEL + HANOMAN
+    addWheel(0, 0.72, 1.35, 0.72, 0.28, 0x111827, 0xe2e8f0);
+    addWheel(0, 0.72, -1.35, 0.72, 0.28, 0x111827, 0xe2e8f0);
+    const frame = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.75, 2.6), mat(0x0f766e));
+    frame.position.set(0, 1.0, 0); body.add(frame);
+    const hbar = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 2.1, 8), mat(0xe2e8f0));
+    hbar.rotation.z = Math.PI / 2; hbar.position.set(0, 1.85, -1.1); body.add(hbar);
+    const torso = new THREE.Mesh(new THREE.BoxGeometry(0.95, 1.1, 0.65), mat(0xf8fafc));
+    torso.position.set(0, 2.0, 0.25); rider.add(torso);
+    const tail = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.12, 1.6, 8), mat(0xf8fafc));
+    tail.position.set(0.55, 2.2, 0.95); tail.rotation.x = 0.55; tail.rotation.z = -0.35; rider.add(tail);
+    addHead(2.9, 0xf8fafc, 'band');
+  }
+  else if (charId === 'srikandi') {
+    // BAJAJ ORANYE + SRIKANDI
+    addWheel(-1.25, 0.6, 1.1); addWheel(1.25, 0.6, 1.1); addWheel(0, 0.6, -1.45);
+    const lower = new THREE.Mesh(new THREE.BoxGeometry(2.3, 1.1, 3.1), mat(0xea580c));
+    lower.position.set(0, 1.0, 0); body.add(lower);
+    const roof = new THREE.Mesh(new THREE.BoxGeometry(2.1, 1.25, 2.2), mat(0x1e293b));
+    roof.position.set(0, 2.15, 0.1); body.add(roof);
+    const win = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.65, 0.1), mat(0x38bdf8));
+    win.position.set(0, 2.15, 1.21); body.add(win);
+    const plate = new THREE.Mesh(new THREE.BoxGeometry(0.85, 0.3, 0.1), mat(0x111827));
+    plate.position.set(0, 0.95, 1.56); body.add(plate);
+    [-0.85, 0.85].forEach(tx => {
+      const tl = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.26, 0.1), emissiveMat(0xef4444));
+      tl.position.set(tx, 1.15, 1.56); body.add(tl);
+    });
+    addHead(2.15, 0xfed7aa, 'band');
+  }
+  else {
+    // SEMAR - BEMO KLASIK HIJAU
+    addWheel(-1.25, 0.6, 1.1); addWheel(1.25, 0.6, 1.1); addWheel(0, 0.6, -1.45);
+    const box = new THREE.Mesh(new THREE.BoxGeometry(2.3, 2.2, 3.2), mat(0x15803d));
+    box.position.set(0, 1.6, 0); body.add(box);
+    const stripe = new THREE.Mesh(new THREE.BoxGeometry(2.38, 0.3, 3.26), mat(0xfef08a));
+    stripe.position.set(0, 1.25, 0); body.add(stripe);
+    const win = new THREE.Mesh(new THREE.BoxGeometry(1.65, 0.72, 0.1), mat(0x7dd3fc));
+    win.position.set(0, 2.15, 1.61); body.add(win);
+    [-0.85, 0.85].forEach(tx => {
+      const tl = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.25, 0.1), emissiveMat(0xef4444));
+      tl.position.set(tx, 0.9, 1.61); body.add(tl);
+    });
+    addHead(2.05, 0xfed7aa, 'kuncung');
+  }
+
+  // Headlight glow cones for Night lap / Tunnel
+  const hl = new THREE.Mesh(new THREE.ConeGeometry(3.2, 16, 10, 1, true), new THREE.MeshBasicMaterial({ color: 0xfef08a, transparent: true, opacity: 0.16, side: THREE.DoubleSide, depthWrite: false }));
+  hl.rotation.x = Math.PI / 2; hl.position.set(0, 1.1, -9.5); hl.visible = false;
+  body.add(hl);
+
+  body.add(rider);
+  root.add(body);
+  root.userData = { body, rider, wheels, flames, headlight: hl };
+  return root;
+}
+
+// ================= MENU LIVE 3D GARAGE SHOWROOM =================
+let prevScene, prevCam, prevRen, prevMesh = null;
+function initGaragePreview() {
+  const host = document.getElementById('previewBox');
+  prevScene = new THREE.Scene();
+  prevCam = new THREE.PerspectiveCamera(42, host.clientWidth / host.clientHeight, 0.1, 100);
+  prevCam.position.set(0, 3.2, 6.2);
+  prevCam.lookAt(0, 1.4, 0);
+
+  prevRen = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+  prevRen.setSize(host.clientWidth, host.clientHeight);
+  prevRen.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  host.insertBefore(prevRen.domElement, host.firstChild);
+
+  prevScene.add(new THREE.HemisphereLight(0xffffff, 0x1e293b, 0.95));
+  const dl = new THREE.DirectionalLight(0xfef08a, 0.9); dl.position.set(5, 8, 5); prevScene.add(dl);
+
+  // Pedestal
+  const ped = new THREE.Mesh(new THREE.CylinderGeometry(2.5, 2.8, 0.35, 18), new THREE.MeshLambertMaterial({ color: 0x334155 }));
+  ped.position.y = -0.18; prevScene.add(ped);
+
+  setGarageVehicle(selectedChar.id);
+  function loopPrev() {
+    requestAnimationFrame(loopPrev);
+    if (!raceActive && prevMesh) {
+      prevMesh.rotation.y += 0.018;
+      prevRen.render(prevScene, prevCam);
+    }
+  }
+  loopPrev();
+}
+
+function setGarageVehicle(charId) {
+  if (prevMesh) prevScene.remove(prevMesh);
+  prevMesh = build3DVehicle(charId);
+  prevMesh.rotation.y = Math.PI * 0.78;
+  prevScene.add(prevMesh);
+  const ch = CHARACTERS.find(c => c.id === charId);
+  document.getElementById('previewCaption').textContent = `${ch.name} • ${ch.veh}`;
+}
+
+// ================= MAIN 3D RACE WORLD (THREE.JS) =================
+let scene, camera, renderer, dirLight, hemiLight;
+let playerMesh = null;
+let oppMeshes = {}; // id -> Mesh
+let crateMeshes = [];
+let coinMeshes = [];
+let worldInitialized = false;
+
+function init3DWorld() {
+  if (worldInitialized) return;
+  worldInitialized = true;
+
+  const host = document.getElementById('threeHost');
+  scene = new THREE.Scene();
+  scene.background = new THREE.Color(LAP_THEMES[0].sky);
+  scene.fog = new THREE.Fog(LAP_THEMES[0].fog, 95, 420);
+
+  camera = new THREE.PerspectiveCamera(64, window.innerWidth / window.innerHeight, 0.5, 520);
+  renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+  renderer.setSize(window.innerWidth, window.innerHeight);
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
+  host.appendChild(renderer.domElement);
+
+  hemiLight = new THREE.HemisphereLight(0x93c5fd, 0x15803d, 0.75);
+  scene.add(hemiLight);
+  dirLight = new THREE.DirectionalLight(0xfffbeb, 1.15);
+  dirLight.position.set(180, 320, 140);
+  scene.add(dirLight);
+
+  // Vast ground plane + Blue river water under bridges
+  const ground = new THREE.Mesh(
+    new THREE.PlaneGeometry(7500, 7500),
+    new THREE.MeshLambertMaterial({ color: 0x16a34a })
+  );
+  ground.rotation.x = -Math.PI / 2; ground.position.y = -2.2;
+  scene.add(ground);
+
+  // Shimmering river/lake plane under Bridge zones
+  const water = new THREE.Mesh(
+    new THREE.PlaneGeometry(2400, 2600),
+    new THREE.MeshLambertMaterial({ color: 0x0284c7, flatShading: true })
+  );
+  water.rotation.x = -Math.PI / 2; water.position.set(1250, 1.2, -750);
+  scene.add(water);
+  const water2 = new THREE.Mesh(
+    new THREE.PlaneGeometry(1100, 1100),
+    new THREE.MeshLambertMaterial({ color: 0x0284c7, flatShading: true })
+  );
+  water2.rotation.x = -Math.PI / 2; water2.position.set(-450, 1.2, 420);
+  scene.add(water2);
+
+  // Distant Indonesian Volcanoes / Mountains around the horizon
+  const mtnCoords = [
+    [2300, -1800, 320, 460], [-1800, -1600, 280, 420], [-2100, 1200, 340, 500],
+    [1900, 1900, 300, 450], [200, -2400, 260, 380], [2400, 400, 290, 420]
+  ];
+  mtnCoords.forEach(m => {
+    const cone = new THREE.Mesh(new THREE.ConeGeometry(m[3], m[2], 7), new THREE.MeshLambertMaterial({ color: 0x1e3a5f, flatShading: true }));
+    cone.position.set(m[0], m[2]/2 - 4, m[1]);
+    scene.add(cone);
+  });
+
+  buildRoadRibbon3D();
+  buildScenery3D();
+
+  window.addEventListener('resize', () => {
+    if (!renderer) return;
+    camera.aspect = window.innerWidth / window.innerHeight;
+    camera.updateProjectionMatrix();
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    resizeFxCanvas();
+  });
+}
+
+function buildRoadRibbon3D() {
+  const N = 840;
+  const positions = [];
+  const uvs = [];
+  const colors = [];
+  const indices = [];
+  const col = new THREE.Color();
+
+  for (let i = 0; i <= N; i++) {
+    const u = (i % N) / N;
+    const p = trackCurve.getPointAt(u);
+    const t = trackCurve.getTangentAt(u).normalize();
+    const r = new THREE.Vector3().crossVectors(t, UP_VEC).normalize();
+    const zInfo = getZoneAtU(u);
+    col.setHex(zInfo.zone === 'bridge' ? 0xd97706 : (zInfo.zone === 'village' ? 0xca8a04 : (zInfo.zone === 'temple' ? 0x94a3b8 : 0xffffff)));
+
+    const L = p.clone().addScaledVector(r, -ROAD_HALF_W);
+    const R = p.clone().addScaledVector(r,  ROAD_HALF_W);
+    positions.push(L.x, L.y + 0.05, L.z, R.x, R.y + 0.05, R.z);
+    uvs.push(0, i * 0.45, 1, i * 0.45);
+    colors.push(col.r, col.g, col.b, col.r, col.g, col.b);
+
+    if (i < N) {
+      const a = i * 2, b = a + 1, c = a + 2, d = a + 3;
+      indices.push(a, c, b, b, c, d);
+    }
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+  geo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+  geo.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
+  geo.setIndex(indices);
+  geo.computeVertexNormals();
+
+  const roadMesh = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ map: TEX.road, vertexColors: true }));
+  scene.add(roadMesh);
+}
+
+function buildScenery3D() {
+  const mat = (col) => new THREE.MeshLambertMaterial({ color: col, flatShading: true });
+  const gapuraFrame = getTrackFrame(0);
+  // 1. START / FINISH GAPURA 17-AN
+  const gap = new THREE.Group();
+  const pL = new THREE.Mesh(new THREE.BoxGeometry(2.4, 15, 2.4), mat(0xdc2626)); pL.position.set(-ROAD_HALF_W - 1.5, 7.5, 0);
+  const pR = pL.clone(); pR.position.x = ROAD_HALF_W + 1.5;
+  const topBar = new THREE.Mesh(new THREE.BoxGeometry(ROAD_HALF_W*2 + 6, 3.2, 2.2), new THREE.MeshBasicMaterial({ map: TEX.checker }));
+  topBar.position.set(0, 14, 0);
+  gap.add(pL, pR, topBar);
+  gap.position.copy(gapuraFrame.pos);
+  gap.lookAt(gapuraFrame.pos.clone().add(gapuraFrame.tan));
+  scene.add(gap);
+
+  // 2. MULTI-BIOME SCENERY ALONG THE 10,000M 3D CIRCUIT
+  const stepDist = 62;
+  for (let d = 50; d < LAP_LENGTH - 50; d += stepDist) {
+    const f = getTrackFrame(d);
+    const zInfo = getZoneAtU(f.u);
+
+    if (zInfo.zone === 'tunnel') {
+      // 3D Dark Mountain Tunnel Arch + Glowing Overhead Yellow Lamp
+      const arch = new THREE.Group();
+      const ring = new THREE.Mesh(new THREE.TorusGeometry(ROAD_HALF_W + 2.5, 3.2, 7, 14, Math.PI), mat(0x27272a));
+      ring.position.y = 0;
+      const lamp = new THREE.Mesh(new THREE.BoxGeometry(4.5, 0.7, 2.0), new THREE.MeshBasicMaterial({ color: 0xfde047 }));
+      lamp.position.y = ROAD_HALF_W + 0.5;
+      arch.add(ring, lamp);
+      arch.position.copy(f.pos);
+      arch.lookAt(f.pos.clone().add(f.tan));
+      scene.add(arch);
+    }
+    else if (zInfo.zone === 'bridge') {
+      // 3D Red Steel Bridge Arches & Guardrails
+      const br = new THREE.Group();
+      [-1, 1].forEach(sd => {
+        const post = new THREE.Mesh(new THREE.BoxGeometry(1.2, 13, 1.2), mat(0xb91c1c));
+        post.position.set(sd * (ROAD_HALF_W + 0.9), 5.5, 0);
+        const rail = new THREE.Mesh(new THREE.BoxGeometry(0.6, 1.4, stepDist), mat(0xef4444));
+        rail.position.set(sd * (ROAD_HALF_W + 0.7), 1.6, 0);
+        br.add(post, rail);
+      });
+      const beam = new THREE.Mesh(new THREE.BoxGeometry(ROAD_HALF_W*2 + 3, 1.2, 1.2), mat(0xdc2626));
+      beam.position.set(0, 11.8, 0);
+      br.add(beam);
+      br.position.copy(f.pos);
+      br.lookAt(f.pos.clone().add(f.tan));
+      scene.add(br);
+    }
+    else {
+      // Place props on both left (-1) and right (+1)
+      [-1, 1].forEach((sd, idx) => {
+        const g = new THREE.Group();
+        const offset = sd * (ROAD_HALF_W + 7.5 + (idx * 3));
+        const pPos = f.pos.clone().addScaledVector(f.right, offset);
+
+        if (zInfo.zone === 'city') {
+          const pick = (Math.floor(d / stepDist) + idx) % 5;
+          if (pick === 0) {
+            // Minimarket 3D
+            const b = new THREE.Mesh(new THREE.BoxGeometry(14, 9.5, 10), [
+              mat(0xe2e8f0), mat(0xe2e8f0), mat(0xdc2626), mat(0xe2e8f0),
+              new THREE.MeshLambertMaterial({ map: TEX.minimarket }), new THREE.MeshLambertMaterial({ map: TEX.minimarket })
+            ]);
+            b.position.y = 4.75; g.add(b);
+          } else if (pick === 1) {
+            // Gerobak Bakso PKL + Payung
+            const cart = new THREE.Mesh(new THREE.BoxGeometry(4.5, 3.6, 2.8), mat(0x1d4ed8)); cart.position.y = 2.2;
+            const glass = new THREE.Mesh(new THREE.BoxGeometry(4.1, 1.5, 2.9), mat(0xbae6fd)); glass.position.y = 3.0;
+            const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.15, 7, 6), mat(0x64748b)); pole.position.y = 3.5;
+            const umb = new THREE.Mesh(new THREE.ConeGeometry(4.2, 1.6, 8), mat(0xef4444)); umb.position.y = 7.2;
+            g.add(cart, glass, pole, umb);
+          } else if (pick === 2) {
+            // Tukang Parkir + Plang P
+            const legs = new THREE.Mesh(new THREE.BoxGeometry(1.1, 1.8, 0.7), mat(0x1e293b)); legs.position.y = 0.9;
+            const vest = new THREE.Mesh(new THREE.BoxGeometry(1.5, 2.0, 0.9), mat(0xf97316)); vest.position.y = 2.7;
+            const head = new THREE.Mesh(new THREE.SphereGeometry(0.6, 8, 8), mat(0xfed7aa)); head.position.y = 4.2;
+            const pPole = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.15, 6, 6), mat(0x94a3b8)); pPole.position.set(2.2, 3, 0);
+            const pSign = new THREE.Mesh(new THREE.CylinderGeometry(1.1, 1.1, 0.25, 10), mat(0x2563eb)); pSign.rotation.x = Math.PI/2; pSign.position.set(2.2, 6, 0);
+            g.add(legs, vest, head, pPole, pSign);
+          } else if (pick === 3) {
+            // Warung Tenda Pecel Lele
+            const base = new THREE.Mesh(new THREE.BoxGeometry(10, 4.5, 6.5), mat(0xfef08a)); base.position.y = 2.25;
+            const roof = new THREE.Mesh(new THREE.ConeGeometry(7.8, 3.2, 4), mat(0xea580c)); roof.rotation.y = Math.PI/4; roof.position.y = 6.0;
+            g.add(base, roof);
+          } else {
+            // Tiang Lampu Kota
+            const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.35, 13, 6), mat(0x64748b)); pole.position.y = 6.5;
+            const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.8, 8, 8), new THREE.MeshBasicMaterial({ color: 0xfef08a })); bulb.position.set(-sd*1.8, 12.6, 0);
+            g.add(pole, bulb);
+          }
+        } else if (zInfo.zone === 'village') {
+          const pick = (Math.floor(d / stepDist) + idx) % 3;
+          if (pick === 0) {
+            // Saung / Gubuk Sawah
+            const base = new THREE.Mesh(new THREE.BoxGeometry(7, 3.5, 7), mat(0x92400e)); base.position.y = 1.75;
+            const roof = new THREE.Mesh(new THREE.ConeGeometry(6.5, 4.2, 4), mat(0x78350f)); roof.rotation.y = Math.PI/4; roof.position.y = 5.4;
+            g.add(base, roof);
+          } else {
+            // Pohon Kelapa 3D
+            const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.85, 12, 7), mat(0x78350f)); trunk.position.y = 6;
+            const crown = new THREE.Mesh(new THREE.DodecahedronGeometry(3.8), mat(0x16a34a)); crown.position.y = 12.2;
+            g.add(trunk, crown);
+          }
+        } else if (zInfo.zone === 'temple') {
+          // Candi & Stupa Batu
+          const b1 = new THREE.Mesh(new THREE.BoxGeometry(12, 4, 12), mat(0x57534e)); b1.position.y = 2;
+          const b2 = new THREE.Mesh(new THREE.BoxGeometry(8.5, 4, 8.5), mat(0x78716c)); b2.position.y = 6;
+          const top = new THREE.Mesh(new THREE.ConeGeometry(4.5, 6, 4), mat(0x44403c)); top.rotation.y = Math.PI/4; top.position.y = 11;
+          g.add(b1, b2, top);
+        }
+
+        g.position.copy(pPos);
+        g.lookAt(pPos.clone().add(f.tan));
+        scene.add(g);
+      });
+
+      // Sharp Turn Chevron Signs on outside of sharp curves!
+      if (Math.abs(f.curvature) > 0.055) {
+        const outSide = f.curvature > 0 ? -1 : 1;
+        const signG = new THREE.Group();
+        const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.22, 5.5, 6), mat(0x475569)); pole.position.y = 2.75;
+        const board = new THREE.Mesh(new THREE.BoxGeometry(5.5, 2.8, 0.4), new THREE.MeshBasicMaterial({ map: f.curvature > 0 ? TEX.chevronR : TEX.chevronL }));
+        board.position.y = 5.5;
+        signG.add(pole, board);
+        const sPos = f.pos.clone().addScaledVector(f.right, outSide * (ROAD_HALF_W + 2.6));
+        signG.position.copy(sPos);
+        signG.lookAt(f.pos);
+        scene.add(signG);
+      }
+    }
+  }
+}
+
+function populateTrackObjects3D() {
+  // Clear old meshes
+  crateMeshes.forEach(m => scene.remove(m));
+  coinMeshes.forEach(m => scene.remove(m));
+  crateMeshes = []; coinMeshes = [];
+  roadObjects = [];
+
+  const crateGeo = new THREE.BoxGeometry(2.6, 2.6, 2.6);
+  const crateMat = new THREE.MeshLambertMaterial({ map: TEX.crate });
+  const coinGeo = new THREE.CylinderGeometry(1.05, 1.05, 0.35, 12);
+  const coinMat = new THREE.MeshLambertMaterial({ color: 0xfacc15, emissive: 0x854d0e });
+
+  // Banyak Kotak '?' setiap ~185m (1, 2, atau 3 berjejer ala CTR!) + Koin Emas
+  for (let z = 170; z < LAP_LENGTH - 120; z += 185) {
+    const pattern = Math.floor(Math.random() * 3);
+    const xs = pattern === 0 ? [-0.52, 0.52] : (pattern === 1 ? [-0.62, 0, 0.62] : [(Math.random() - 0.5) * 1.25]);
+    xs.forEach(rx => {
+      const f = getTrackFrame(z);
+      const pos = f.pos.clone().addScaledVector(f.right, rx * (ROAD_HALF_W - 2.2));
+      const m = new THREE.Mesh(crateGeo, crateMat);
+      m.position.set(pos.x, pos.y + 1.8, pos.z);
+      scene.add(m);
+      crateMeshes.push(m);
+      roadObjects.push({ z, x: rx, type: 'crate', collectedLap: -1, mesh: m, baseY: pos.y + 1.8 });
+    });
+
+    const cx = (Math.random() - 0.5) * 1.25;
+    [65, 115].forEach(dz => {
+      const cz = z + dz;
+      const f = getTrackFrame(cz);
+      const pos = f.pos.clone().addScaledVector(f.right, cx * (ROAD_HALF_W - 2.2));
+      const m = new THREE.Mesh(coinGeo, coinMat);
+      m.rotation.x = Math.PI / 2;
+      m.position.set(pos.x, pos.y + 1.5, pos.z);
+      scene.add(m);
+      coinMeshes.push(m);
+      roadObjects.push({ z: cz, x: cx, type: 'coin', collectedLap: -1, mesh: m, baseY: pos.y + 1.5 });
+    });
+  }
+}
+
+function applyLapTheme3D(lapNum) {
+  const th = LAP_THEMES[(lapNum - 1) % 4];
+  scene.background.setHex(th.sky);
+  scene.fog.color.setHex(th.fog);
+  dirLight.color.setHex(th.sunColor); dirLight.intensity = th.sunInt;
+  hemiLight.color.setHex(th.ambColor); hemiLight.intensity = th.ambInt;
+}
+
+// ================= 2D OVERLAY FX CANVAS (SPEED LINES & SPARKS) =================
+const fxCanvas = document.getElementById('fxCanvas');
+const fxCtx = fxCanvas.getContext('2d');
+let fxParticles = [];
+function resizeFxCanvas() { fxCanvas.width = window.innerWidth; fxCanvas.height = window.innerHeight; }
+resizeFxCanvas();
+
+function spawnSparks(color1 = '#fde047', color2 = '#ef4444', count = 14) {
+  for (let i = 0; i < count; i++) {
+    fxParticles.push({
+      x: fxCanvas.width / 2 + (Math.random() - 0.5) * 60,
+      y: fxCanvas.height * 0.72,
+      vx: (Math.random() - 0.5) * 10, vy: -3 - Math.random() * 6,
+      r: 4 + Math.random() * 4, life: 1, color: i % 2 ? color1 : color2
+    });
+  }
+}
+
+function renderFxOverlay() {
+  const W = fxCanvas.width, H = fxCanvas.height;
+  fxCtx.clearRect(0, 0, W, H);
+
+  if (player.turboTimer > 0) {
+    fxCtx.strokeStyle = 'rgba(255,255,255,0.38)';
+    fxCtx.lineWidth = 2.5;
+    for (let i = 0; i < 16; i++) {
+      const ang = (i / 16) * Math.PI * 2 + globalTick * 0.06;
+      const r1 = Math.min(W, H) * 0.36, r2 = Math.max(W, H) * 0.72;
+      fxCtx.beginPath();
+      fxCtx.moveTo(W/2 + Math.cos(ang)*r1, H/2 + Math.sin(ang)*r1);
+      fxCtx.lineTo(W/2 + Math.cos(ang)*r2, H/2 + Math.sin(ang)*r2);
+      fxCtx.stroke();
+    }
+  }
+
+  for (let i = fxParticles.length - 1; i >= 0; i--) {
+    const p = fxParticles[i];
+    p.x += p.vx; p.y += p.vy; p.vy += 0.25; p.life -= 0.04;
+    if (p.life <= 0) { fxParticles.splice(i, 1); continue; }
+    fxCtx.globalAlpha = p.life;
+    fxCtx.fillStyle = p.color;
+    fxCtx.beginPath(); fxCtx.arc(p.x, p.y, p.r, 0, Math.PI * 2); fxCtx.fill();
+  }
+  fxCtx.globalAlpha = 1;
+}
+
+// ================= INIT UI =================
 document.getElementById('uiTitle').textContent = GAME_CONFIG.title;
 document.getElementById('uiSubtitle').textContent = GAME_CONFIG.subtitle;
 
@@ -868,20 +1362,20 @@ const charGrid = document.getElementById('charGrid');
 CHARACTERS.forEach((ch, idx) => {
   const d = document.createElement('div');
   d.className = 'char-card' + (idx === 0 ? ' selected' : '');
-  d.innerHTML = `<canvas class="char-preview" width="128" height="96"></canvas>
-    <div class="char-name">${ch.name}</div>
-    <div class="char-veh">${ch.veh}</div>
-    <div class="char-stat">${ch.stat}</div>`;
-  const pCtx = d.querySelector('canvas').getContext('2d');
-  drawVehicleSprite(pCtx, ch.id, 64, 78, 0.92, {});
+  d.innerHTML = `<div class="char-name">${ch.name}</div><div class="char-veh">${ch.veh}</div><div class="char-stat">${ch.stat}</div>`;
   d.onclick = () => {
     document.querySelectorAll('.char-card').forEach(el => el.classList.remove('selected'));
     d.classList.add('selected');
     selectedChar = ch;
+    setGarageVehicle(ch.id);
     sfx.beep();
   };
   charGrid.appendChild(d);
 });
+
+initTextures();
+initTrackCurve();
+initGaragePreview();
 
 function showScreen(id) {
   document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
@@ -908,7 +1402,6 @@ window.addEventListener('keyup', e => {
   if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') keys.right = false;
   if (e.key === 'ArrowDown' || e.key === 's' || e.key === 'S') keys.brake = false;
 });
-
 function bindTouch(id, key) {
   const el = document.getElementById(id);
   const start = e => { e.preventDefault(); keys[key] = true; el.classList.add('pressed'); };
@@ -919,19 +1412,14 @@ function bindTouch(id, key) {
   el.addEventListener('mouseup', end);
   el.addEventListener('mouseleave', end);
 }
-bindTouch('btnLeft', 'left');
-bindTouch('btnRight', 'right');
-bindTouch('btnBrake', 'brake');
+bindTouch('btnLeft', 'left'); bindTouch('btnRight', 'right'); bindTouch('btnBrake', 'brake');
 
 // ================= ANTI-CHEAT =================
 function triggerCheatPenalty() {
   if (!raceActive || player.finished || countdownActive) return;
   player.violations++;
   player.dist = Math.max(0, player.dist - 50);
-  if (quizOpen) {
-    quizOpen = false;
-    document.getElementById('quizModal').classList.remove('active');
-  }
+  if (quizOpen) { quizOpen = false; document.getElementById('quizModal').classList.remove('active'); }
   sfx.wrong();
   const b = document.getElementById('cheatBanner');
   b.style.display = 'block';
@@ -941,13 +1429,9 @@ function triggerCheatPenalty() {
 document.addEventListener('visibilitychange', () => { if (document.hidden && raceActive) triggerCheatPenalty(); });
 window.addEventListener('blur', () => { if (raceActive) triggerCheatPenalty(); });
 
-// ================= AUTO-RESUME & QUESTION POOL =================
-function getSaveKey() {
-  return `ngp_v3_${roomToken || 'offline'}_${player.name.trim().toLowerCase()}_${player.cls}`;
-}
-function saveProgress() {
-  try { localStorage.setItem(getSaveKey(), JSON.stringify(player)); } catch(e) {}
-}
+// ================= AUTO-RESUME & QUESTIONS =================
+function getSaveKey() { return `ngp_3d_${roomToken || 'offline'}_${player.name.trim().toLowerCase()}_${player.cls}`; }
+function saveProgress() { try { localStorage.setItem(getSaveKey(), JSON.stringify(player)); } catch(e) {} }
 function loadProgress() {
   try {
     const raw = localStorage.getItem(getSaveKey());
@@ -960,35 +1444,29 @@ function loadProgress() {
     }
   } catch(e) {}
 }
-function refillQuestions() {
-  questionPool = [...QUESTION_BANK].sort(() => Math.random() - 0.5);
-}
+function refillQuestions() { questionPool = [...QUESTION_BANK].sort(() => Math.random() - 0.5); }
 
 // ================= START OFFLINE / ONLINE =================
 function validateStudent() {
   const name = document.getElementById('inpName').value.trim();
   if (!name) { alert('Masukkan nama lengkap terlebih dahulu!'); return false; }
-  player.name = name;
-  player.cls = document.getElementById('inpClass').value;
-  player.charId = selectedChar.id;
+  player.name = name; player.cls = document.getElementById('inpClass').value; player.charId = selectedChar.id;
   return true;
 }
 
 function startOffline() {
   if (!validateStudent()) return;
   initAudio();
-  mode = 'offline';
-  roomToken = '';
-  initRaceState();
+  mode = 'offline'; roomToken = '';
+  initRaceWorldAndState();
   aiRacers = [];
   const names = ['Gatotkaca AI','Bima AI','Arjuna AI','Hanoman AI','Srikandi AI','Semar AI','Petruk AI'];
   for (let i = 0; i < 7; i++) {
     const ch = CHARACTERS[i % CHARACTERS.length];
     aiRacers.push({
       id: 'AI_' + i, name: names[i], cls: 'AI', charId: ch.id,
-      dist: 24 + i * 22, x: (i % 2 === 0 ? -0.48 : 0.48),
-      baseSpeed: 18.8 + Math.random() * 3.8,
-      boostTimer: 0, stunTimer: 0,
+      dist: 24 + i * 24, x: (i % 2 === 0 ? -0.45 : 0.45),
+      baseSpeed: 18.8 + Math.random() * 3.8, boostTimer: 0, stunTimer: 0,
       score: 0, correct: '-', totalAns: '-'
     });
   }
@@ -1000,10 +1478,7 @@ function joinOnline() {
   initAudio();
   const tok = document.getElementById('inpToken').value.trim().toUpperCase();
   if (!tok) { alert('Masukkan Token Kelas dari Guru untuk mode Online!'); return; }
-  mode = 'online';
-  roomToken = tok;
-  isTeacher = false;
-  onlinePlayers = {};
+  mode = 'online'; roomToken = tok; isTeacher = false; onlinePlayers = {};
   showScreen('screenLobby');
   document.getElementById('lobbyInfo').textContent = `Token: ${roomToken} • Menunggu Guru menekan MULAI...`;
   connectMQTT(roomToken);
@@ -1031,14 +1506,13 @@ function connectMQTT(token) {
       const data = JSON.parse(msg.toString());
       if (topic.endsWith('/cmd')) {
         if (!isTeacher) {
-          if (data.cmd === 'START' && !raceActive) { initRaceState(); beginRaceWithCountdown(); }
+          if (data.cmd === 'START' && !raceActive) { initRaceWorldAndState(); beginRaceWithCountdown(); }
           else if (data.cmd === 'END' && raceActive) finishRace(true);
         }
       } else if (topic.endsWith('/bump')) {
-        // Jika kita ditabrak dari belakang oleh pemain lain -> otomatis melaju lebih kencang!
         if (!isTeacher && raceActive && data.targetId === myId && !player.finished) {
           player.turboTimer = Math.max(player.turboTimer, 2.8);
-          sfx.turbo();
+          sfx.turbo(); spawnSparks('#38bdf8', '#fde047', 16);
           showToast(`🚀 Ditabrak ${data.by}! Anda melesat lebih kencang!`, 2400);
         }
       } else if (topic.endsWith('/state')) {
@@ -1066,78 +1540,30 @@ function publishBump(targetId) {
   mqttClient.publish(`nusantaragp/v1/${roomToken}/bump`, JSON.stringify({ targetId, by: player.name, ts: Date.now() }));
 }
 
-// ================= INIT RACE WORLD (BANYAK KOTAK ? + MULTI-BIOME PROPS) =================
-function initRaceState() {
+function initRaceWorldAndState() {
+  init3DWorld();
   player.dist = 0; player.lap = 1; player.x = 0; player.speed = 0;
-  player.turboTimer = 0; player.spinTimer = 0; player.bumpStunTimer = 0; player.raziaTimer = 60;
+  player.steerVisual = 0; player.turboTimer = 0; player.spinTimer = 0;
+  player.bumpStunTimer = 0; player.raziaTimer = 60;
   player.score = 0; player.correct = 0; player.totalAns = 0;
   player.violations = 0; player.finished = false;
-  particles = [];
   lastZoneLabel = '';
   loadProgress();
   refillQuestions();
+  populateTrackObjects3D();
+  applyLapTheme3D(player.lap);
 
-  // PERBANYAK KOTAK SOAL (?): muncul setiap ~185m, kadang berjejer 2-3 kotak ala CTR!
-  roadObjects = [];
-  for (let z = 180; z < TOTAL_DIST; z += 185) {
-    const pattern = Math.floor(Math.random() * 3);
-    if (pattern === 0) {
-      // 2 kotak kiri-kanan
-      roadObjects.push({ z, x: -0.52, type: 'crate', collected: false });
-      roadObjects.push({ z, x: 0.52, type: 'crate', collected: false });
-    } else if (pattern === 1) {
-      // 3 kotak berjejer ala CTR
-      roadObjects.push({ z, x: -0.62, type: 'crate', collected: false });
-      roadObjects.push({ z, x: 0.0,   type: 'crate', collected: false });
-      roadObjects.push({ z, x: 0.62,  type: 'crate', collected: false });
-    } else {
-      // 1 kotak di jalur acak
-      roadObjects.push({ z, x: (Math.random() - 0.5) * 1.25, type: 'crate', collected: false });
-    }
-    // Koin emas di antara kotak
-    const coinX = (Math.random() - 0.5) * 1.3;
-    roadObjects.push({ z: z + 65,  x: coinX, type: 'coin', collected: false });
-    roadObjects.push({ z: z + 115, x: coinX, type: 'coin', collected: false });
-  }
+  if (playerMesh) scene.remove(playerMesh);
+  playerMesh = build3DVehicle(player.charId);
+  scene.add(playerMesh);
 
-  // Generate Zone-Aware Indonesian & CTR Props
-  roadsideProps = [];
-  for (let z = 45; z < TOTAL_DIST + 400; z += 68) {
-    const seg = getTrackSegment(z);
-    if (seg.zone === 'city') {
-      const types = ['minimarket', 'pkl', 'parkir', 'warung', 'tiang'];
-      roadsideProps.push({ z, side: -1, type: types[Math.floor(Math.random() * types.length)] });
-      roadsideProps.push({ z: z + 30, side: 1, type: types[Math.floor(Math.random() * types.length)] });
-    } else if (seg.zone === 'bridge') {
-      // Tiang & lengkungan jembatan kiri-kanan
-      roadsideProps.push({ z, side: -1, type: 'bridge_pillar' });
-      roadsideProps.push({ z, side: 1,  type: 'bridge_pillar' });
-    } else if (seg.zone === 'tunnel') {
-      // Lengkungan atap & lampu terowongan
-      roadsideProps.push({ z, side: 0, type: 'tunnel_arch' });
-    } else if (seg.zone === 'village') {
-      const types = ['gubuk', 'kelapa', 'pisang', 'pkl'];
-      roadsideProps.push({ z, side: -1, type: types[Math.floor(Math.random() * types.length)] });
-      roadsideProps.push({ z: z + 32, side: 1, type: types[Math.floor(Math.random() * types.length)] });
-    } else if (seg.zone === 'temple') {
-      const types = ['candi', 'stupa', 'kelapa'];
-      roadsideProps.push({ z, side: -1, type: types[Math.floor(Math.random() * types.length)] });
-      roadsideProps.push({ z: z + 30, side: 1, type: types[Math.floor(Math.random() * types.length)] });
-    }
-
-    // Rambu panah tikungan tajam ala CTR di sisi luar tikungan!
-    if (Math.abs(seg.curve) >= 1.3 && seg.zone !== 'tunnel') {
-      const outSide = seg.curve > 0 ? -1 : 1;
-      roadsideProps.push({ z: z + 15, side: outSide, type: seg.curve > 0 ? 'chevron_r' : 'chevron_l' });
-    }
-  }
+  Object.values(oppMeshes).forEach(m => scene.remove(m));
+  oppMeshes = {};
 }
 
 function beginRaceWithCountdown() {
   showScreen('gameContainer');
-  raceActive = true;
-  countdownActive = true;
-  quizOpen = false;
+  raceActive = true; countdownActive = true; quizOpen = false;
   lastTime = performance.now();
   if (animId) cancelAnimationFrame(animId);
   animId = requestAnimationFrame(gameLoop);
@@ -1146,8 +1572,7 @@ function beginRaceWithCountdown() {
   const b1 = document.getElementById('bulb1'), b2 = document.getElementById('bulb2'), b3 = document.getElementById('bulb3');
   const st = document.getElementById('startText');
   sl.style.display = 'block';
-  b1.className = 'bulb'; b2.className = 'bulb'; b3.className = 'bulb';
-  st.textContent = '3...';
+  b1.className = 'bulb'; b2.className = 'bulb'; b3.className = 'bulb'; st.textContent = '3...';
 
   setTimeout(() => { b1.className = 'bulb red'; st.textContent = '3...'; sfx.beep(); }, 250);
   setTimeout(() => { b2.className = 'bulb red'; st.textContent = '2...'; sfx.beep(); }, 1050);
@@ -1155,8 +1580,7 @@ function beginRaceWithCountdown() {
   setTimeout(() => {
     b1.className = 'bulb green'; b2.className = 'bulb green'; b3.className = 'bulb green';
     st.textContent = 'GAS POLL!!'; sfx.go();
-    countdownActive = false;
-    player.turboTimer = 1.6;
+    countdownActive = false; player.turboTimer = 1.6;
   }, 2650);
   setTimeout(() => { sl.style.display = 'none'; }, 3500);
 
@@ -1168,9 +1592,7 @@ function beginRaceWithCountdown() {
 
 function confirmExitRace() {
   if (confirm('Keluar dari balapan? Progres Anda tersimpan.')) {
-    saveProgress();
-    raceActive = false;
-    cancelAnimationFrame(animId);
+    saveProgress(); raceActive = false; cancelAnimationFrame(animId);
     showScreen('screenHome');
   }
 }
@@ -1178,8 +1600,7 @@ function confirmExitRace() {
 // ================= QUIZ SYSTEM =================
 function openQuiz(isRazia) {
   if (quizOpen || player.finished) return;
-  quizOpen = true;
-  isRaziaQuiz = isRazia;
+  quizOpen = true; isRaziaQuiz = isRazia;
   if (questionPool.length === 0) refillQuestions();
   currentQuiz = questionPool.pop();
 
@@ -1219,13 +1640,12 @@ function answerQuiz(choice, btnEl) {
     btnEl.classList.add('correct');
     player.correct++;
     if (isRaziaQuiz) {
-      player.score += 30;
-      sfx.coin();
+      player.score += 30; sfx.coin();
       showToast('✅ Benar! Silakan lanjut jalan (Tanpa Turbo)');
     } else {
       player.score += 100;
       player.turboTimer = (selectedChar.id === 'semar') ? 5.8 : 4.2;
-      sfx.turbo();
+      sfx.turbo(); spawnSparks('#38bdf8', '#fde047', 18);
       showToast('🔥 BENAR! SACRED FIRE TURBO AKTIF!');
     }
   } else {
@@ -1239,12 +1659,15 @@ function answerQuiz(choice, btnEl) {
   saveProgress();
   setTimeout(() => {
     document.getElementById('quizModal').classList.remove('active');
-    quizOpen = false;
-    lastTime = performance.now();
+    quizOpen = false; lastTime = performance.now();
   }, 900);
 }
 
-// ================= GAME LOOP & SOLID COLLISION PHYSICS =================
+// ================= GAME LOOP, PHYSICS & DYNAMIC 3D LEANING =================
+let camSmoothPos = new THREE.Vector3();
+let camSmoothLook = new THREE.Vector3();
+let camInitialized = false;
+
 function gameLoop(now) {
   if (!raceActive) return;
   const dt = Math.min(0.05, (now - lastTime) / 1000);
@@ -1254,7 +1677,9 @@ function gameLoop(now) {
   if (!quizOpen && !player.finished && !countdownActive) {
     updatePhysics(dt);
   }
-  renderPseudo3D();
+  update3DScene(dt);
+  renderer.render(scene, camera);
+  renderFxOverlay();
   updateHUD();
   drawSpeedGauge();
   drawMinimap();
@@ -1262,190 +1687,235 @@ function gameLoop(now) {
   animId = requestAnimationFrame(gameLoop);
 }
 
-function spawnBumpSparks() {
-  for (let i = 0; i < 14; i++) {
-    particles.push({
-      x: canvas.width / 2 + (Math.random() - 0.5) * 40,
-      y: canvas.height - 95,
-      vx: (Math.random() - 0.5) * 8,
-      vy: -2 - Math.random() * 5,
-      r: 5 + Math.random() * 4,
-      life: 1,
-      color: i % 2 === 0 ? '#fde047' : '#ef4444'
-    });
-  }
-}
-
 function updatePhysics(dt) {
   const ch = selectedChar;
-  const seg = getTrackSegment(player.dist);
+  const f = getTrackFrame(player.dist);
+  const zInfo = getZoneAtU(f.u);
 
-  // Zone change banner
-  if (seg.label !== lastZoneLabel) {
-    lastZoneLabel = seg.label;
-    document.getElementById('hudZone').textContent = seg.label;
+  if (zInfo.label !== lastZoneLabel) {
+    lastZoneLabel = zInfo.label;
+    document.getElementById('hudZone').textContent = zInfo.label;
   }
 
   // Sharp turn warning
   const tw = document.getElementById('turnWarning');
-  if (seg.turnText) {
-    tw.textContent = seg.turnText;
+  if (Math.abs(f.curvature) > 0.065) {
+    tw.textContent = f.curvature > 0 ? '➡️ TIKUNGAN TAJAM KANAN!!' : '⬅️ TIKUNGAN TAJAM KIRI!!';
     tw.style.display = 'block';
   } else {
     tw.style.display = 'none';
   }
 
-  // Speed calculation
+  // Speed
   let targetSpeed = 21.5 * ch.maxSpd;
-  if (player.turboTimer > 0) {
-    player.turboTimer -= dt;
-    targetSpeed = 29.8 * ch.maxSpd;
-  }
-  if (player.spinTimer > 0) {
-    player.spinTimer -= dt;
-    targetSpeed = 8.5;
-  }
-  if (player.bumpStunTimer > 0) {
-    player.bumpStunTimer -= dt;
-    targetSpeed = 0; // BERHENTI saat menabrak pemain di depan!
-    player.speed = 0;
-  }
+  if (player.turboTimer > 0) { player.turboTimer -= dt; targetSpeed = 30.0 * ch.maxSpd; }
+  if (player.spinTimer > 0) { player.spinTimer -= dt; targetSpeed = 8.5; }
+  if (player.bumpStunTimer > 0) { player.bumpStunTimer -= dt; targetSpeed = 0; player.speed = 0; }
   if (keys.brake) targetSpeed *= 0.45;
 
-  // Off-road slowdown (or bridge railing clamp)
-  if (seg.zone === 'bridge' || seg.zone === 'tunnel') {
-    player.x = Math.max(-0.98, Math.min(0.98, player.x));
-  } else if (Math.abs(player.x) > 1.05) {
+  if (zInfo.zone === 'bridge' || zInfo.zone === 'tunnel') {
+    player.x = Math.max(-0.92, Math.min(0.92, player.x));
+  } else if (Math.abs(player.x) > 1.0) {
     targetSpeed *= (ch.id === 'bima') ? 0.84 : 0.66;
   }
 
   if (player.bumpStunTimer <= 0) {
-    const accelRate = 13.5 * ch.accel;
+    const accelRate = 14 * ch.accel;
     if (player.speed < targetSpeed) player.speed = Math.min(targetSpeed, player.speed + accelRate * dt);
     else player.speed = Math.max(targetSpeed, player.speed - 20 * dt);
   }
 
   player.dist += player.speed * dt;
 
-  // Steering + Stronger centrifugal pull on sharp curves/hairpins
-  const curve = getRoadCurve(player.dist);
-  const steerSpeed = 1.95 * ch.turn;
-  if (keys.left) player.x -= steerSpeed * dt;
-  if (keys.right) player.x += steerSpeed * dt;
-  player.x -= curve * (player.speed / 28) * 0.48 * dt;
-  player.x = Math.max(-1.55, Math.min(1.55, player.x));
+  // Steering input + smooth visual banking
+  const steerInput = (keys.right ? 1 : 0) - (keys.left ? 1 : 0);
+  player.steerVisual += (steerInput - player.steerVisual) * Math.min(1, dt * 10);
 
-  // ================= SOLID COLLISION (ANTI-TEMBUS PEMAIN DEPAN) =================
+  const steerSpeed = 1.9 * ch.turn;
+  player.x += steerInput * steerSpeed * dt;
+  // Centrifugal force pushes slightly outward on curves
+  player.x -= f.curvature * (player.speed / 25) * 4.5 * dt;
+  player.x = Math.max(-1.45, Math.min(1.45, player.x));
+
+  // Drift sparks on hard turns
+  if (Math.abs(player.steerVisual) > 0.6 && player.speed > 15 && globalTick % 4 === 0) {
+    spawnSparks('#fde047', '#f97316', 2);
+  }
+
+  // SOLID COLLISION (ANTI-TEMBUS PEMAIN DEPAN)
   const opponents = mode === 'offline' ? aiRacers : Object.values(onlinePlayers).filter(p => p.id !== myId);
   for (let i = 0; i < opponents.length; i++) {
     const opp = opponents[i];
-    const dz = opp.dist - player.dist; // positif jika lawan di depan kita
+    const dz = opp.dist - player.dist;
     const dx = Math.abs((opp.x || 0) - player.x);
 
-    // 1. Kita menabrak lawan di depan (tidak bisa menembus!)
-    if (dz > -2 && dz < 14 && dx < 0.42 && player.bumpStunTimer <= 0) {
-      player.dist = Math.max(0, opp.dist - 14.5); // Tahan tepat di belakang, tidak menembus!
-      player.speed = 0;
-      player.turboTimer = 0;
-      player.bumpStunTimer = 0.85; // Berhenti sejenak
-      sfx.bump();
-      spawnBumpSparks();
+    if (dz > -2 && dz < 14 && dx < 0.36 && player.bumpStunTimer <= 0) {
+      player.dist = Math.max(0, opp.dist - 14.5);
+      player.speed = 0; player.turboTimer = 0; player.bumpStunTimer = 0.85;
+      sfx.bump(); spawnSparks('#fde047', '#ef4444', 18);
       showToast(`💥 TABRAK ${opp.name}! Anda berhenti & lawan melesat!`, 2000);
-
-      if (mode === 'offline') {
-        opp.boostTimer = 2.6; // Lawan yang ditabrak melaju lebih kencang!
-        opp.dist += 6;
-      } else {
-        publishBump(opp.id);
-      }
+      if (mode === 'offline') { opp.boostTimer = 2.6; opp.dist += 6; }
+      else publishBump(opp.id);
       break;
     }
 
-    // 2. Di mode Offline, jika AI menabrak kita dari belakang -> AI berhenti, kita melesat!
-    if (mode === 'offline' && dz < -2 && dz > -14 && dx < 0.42 && opp.stunTimer <= 0) {
+    if (mode === 'offline' && dz < -2 && dz > -14 && dx < 0.36 && opp.stunTimer <= 0) {
       opp.dist = Math.max(0, player.dist - 14.5);
       opp.stunTimer = 1.1;
       player.turboTimer = Math.max(player.turboTimer, 2.4);
-      sfx.turbo();
-      spawnBumpSparks();
+      sfx.turbo(); spawnSparks('#38bdf8', '#fde047', 16);
       showToast(`🚀 Ditabrak ${opp.name}! Anda melaju lebih kencang!`, 2000);
     }
-  }
-
-  // Exhaust smoke particles
-  if (globalTick % 3 === 0 && player.speed > 5) {
-    particles.push({
-      x: canvas.width / 2 + (Math.random() - 0.5) * 24,
-      y: canvas.height - 62,
-      vx: (Math.random() - 0.5) * 1.6,
-      vy: 1.5 + Math.random() * 1.5,
-      r: player.turboTimer > 0 ? 7 : 5,
-      life: 1,
-      color: player.turboTimer > 0 ? '#38bdf8' : 'rgba(226,232,240,0.55)'
-    });
   }
 
   // Lap check
   const newLap = Math.floor(player.dist / LAP_LENGTH) + 1;
   if (newLap > player.lap && newLap <= TOTAL_LAPS) {
     player.lap = newLap;
+    applyLapTheme3D(player.lap);
     sfx.lap();
     showToast(`🏁 LAP ${player.lap}/${TOTAL_LAPS} — ${LAP_THEMES[(player.lap-1)%4].name}!`, 3000);
     saveProgress();
   }
-  if (player.dist >= TOTAL_DIST) {
-    finishRace(false);
-    return;
-  }
+  if (player.dist >= TOTAL_DIST) { finishRace(false); return; }
 
   // Razia 1 Menit
   player.raziaTimer -= dt;
-  if (player.raziaTimer <= 0) {
-    player.raziaTimer = 60;
-    openQuiz(true);
-    return;
-  }
+  if (player.raziaTimer <= 0) { player.raziaTimer = 60; openQuiz(true); return; }
 
-  // Crates & Coins
+  // Crates & Coins collision (per lap)
+  const lapDist = ((player.dist % LAP_LENGTH) + LAP_LENGTH) % LAP_LENGTH;
   for (let i = 0; i < roadObjects.length; i++) {
     const o = roadObjects[i];
-    if (o.collected) continue;
-    const dz = o.z - player.dist;
-    if (dz < 13 && dz > -8 && Math.abs(o.x - player.x) < 0.36) {
-      o.collected = true;
-      if (o.type === 'crate') {
-        openQuiz(false);
-        return;
-      } else {
-        player.score += 15;
-        sfx.coin();
-      }
+    if (o.collectedLap === player.lap) continue;
+    const dz = o.z - lapDist;
+    if (dz < 8 && dz > -6 && Math.abs(o.x - player.x) < 0.34) {
+      o.collectedLap = player.lap;
+      o.mesh.visible = false;
+      if (o.type === 'crate') { openQuiz(false); return; }
+      else { player.score += 15; sfx.coin(); }
     }
   }
 
-  // Update AI in Offline Mode (dengan boostTimer & stunTimer)
+  // AI Update
   if (mode === 'offline') {
     aiRacers.forEach(ai => {
-      if (ai.stunTimer > 0) {
-        ai.stunTimer -= dt;
-        return; // AI berhenti sejenak saat menabrak
-      }
+      if (ai.stunTimer > 0) { ai.stunTimer -= dt; return; }
       let spd = ai.baseSpeed;
-      if (ai.boostTimer > 0) {
-        ai.boostTimer -= dt;
-        spd = 31.0; // Melaju lebih kencang saat ditabrak dari belakang
-      } else {
+      if (ai.boostTimer > 0) { ai.boostTimer -= dt; spd = 31.0; }
+      else {
         const diff = player.dist - ai.dist;
-        const rubber = Math.max(-2.5, Math.min(3.4, diff * 0.008));
-        spd += rubber;
+        spd += Math.max(-2.5, Math.min(3.4, diff * 0.008));
       }
       ai.dist = Math.min(TOTAL_DIST, ai.dist + spd * dt);
-      ai.x += Math.sin(ai.dist * 0.011 + ai.baseSpeed) * 0.38 * dt;
-      ai.x = Math.max(-0.82, Math.min(0.82, ai.x));
+      ai.x += Math.sin(ai.dist * 0.011 + ai.baseSpeed) * 0.36 * dt;
+      ai.x = Math.max(-0.8, Math.min(0.8, ai.x));
     });
   }
 }
 
+function update3DScene(dt) {
+  const f = getTrackFrame(player.dist);
+  const zInfo = getZoneAtU(f.u);
+  const isDark = LAP_THEMES[(player.lap - 1) % 4].night || zInfo.zone === 'tunnel';
+
+  // Position player 3D kart on track
+  const pWorld = f.pos.clone().addScaledVector(f.right, player.x * (ROAD_HALF_W - 1.5));
+  playerMesh.position.copy(pWorld);
+  playerMesh.lookAt(pWorld.clone().add(f.tan));
+  // Because our vehicles face -Z locally, rotate Y by PI so front faces forward (+tan)!
+  playerMesh.rotateY(Math.PI);
+
+  // ===== DYNAMIC CTR LEANING, TURNING (YAW) & BANKING (ROLL) =====
+  const ud = playerMesh.userData;
+  const curveLean = Math.max(-0.85, Math.min(0.85, f.curvature * 10));
+  const combinedTurn = Math.max(-1.2, Math.min(1.2, player.steerVisual * 0.85 + curveLean * 0.55));
+
+  if (player.spinTimer > 0) {
+    ud.body.rotation.y = player.spinTimer * 10;
+    ud.body.rotation.z = 0;
+  } else {
+    // Nose turns into the curve/steering, body & rider visibly lean/bank!
+    ud.body.rotation.y = -combinedTurn * 0.34;
+    ud.body.rotation.z = combinedTurn * 0.25;
+    ud.rider.rotation.z = combinedTurn * 0.22;
+  }
+  ud.body.position.y = Math.sin(player.dist * 0.9) * 0.08;
+
+  // Spin wheels & toggle Turbo flames / Headlights
+  ud.wheels.forEach(w => { w.rotation.x -= player.speed * dt * 0.8; });
+  ud.flames.forEach(fl => {
+    fl.visible = player.turboTimer > 0;
+    if (fl.visible) fl.scale.set(1, 1, 0.8 + Math.random() * 0.6);
+  });
+  ud.headlight.visible = isDark;
+
+  // ===== DYNAMIC CTR CHASE CAMERA =====
+  const desiredCamPos = pWorld.clone()
+    .addScaledVector(f.tan, -10.5)
+    .addScaledVector(UP_VEC, 4.9)
+    .addScaledVector(f.right, -player.steerVisual * 1.1);
+  const desiredLook = pWorld.clone()
+    .addScaledVector(f.tan, 18)
+    .addScaledVector(UP_VEC, 2.2);
+
+  if (!camInitialized) {
+    camSmoothPos.copy(desiredCamPos); camSmoothLook.copy(desiredLook); camInitialized = true;
+  } else {
+    camSmoothPos.lerp(desiredCamPos, Math.min(1, dt * 9));
+    camSmoothLook.lerp(desiredLook, Math.min(1, dt * 10));
+  }
+  camera.position.copy(camSmoothPos);
+  camera.lookAt(camSmoothLook);
+  // Subtle camera roll into turns for real CTR speed feel!
+  camera.rotation.z += -combinedTurn * 0.045;
+
+  // Dynamic FOV zoom during Turbo
+  const targetFov = player.turboTimer > 0 ? 77 : 64;
+  camera.fov += (targetFov - camera.fov) * Math.min(1, dt * 6);
+  camera.updateProjectionMatrix();
+
+  // Animate Crates & Coins
+  for (let i = 0; i < roadObjects.length; i++) {
+    const o = roadObjects[i];
+    o.mesh.visible = (o.collectedLap !== player.lap);
+    if (o.mesh.visible) {
+      o.mesh.rotation.y += 0.035;
+      o.mesh.position.y = o.baseY + Math.sin(globalTick * 0.08 + o.z) * 0.35;
+    }
+  }
+
+  // Update 3D Opponents (Smart Culling: up to 8 nearest)
+  let opps = mode === 'offline' ? aiRacers : Object.values(onlinePlayers).filter(p => p.id !== myId);
+  opps = opps.filter(o => Math.abs(o.dist - player.dist) < 380).slice(0, 8);
+  const activeIds = new Set(opps.map(o => o.id));
+
+  Object.keys(oppMeshes).forEach(id => {
+    if (!activeIds.has(id)) { oppMeshes[id].visible = false; }
+  });
+
+  opps.forEach(o => {
+    if (!oppMeshes[o.id]) {
+      oppMeshes[o.id] = build3DVehicle(o.charId || 'gatotkaca');
+      scene.add(oppMeshes[o.id]);
+    }
+    const m = oppMeshes[o.id];
+    m.visible = true;
+    const of = getTrackFrame(o.dist);
+    const ow = of.pos.clone().addScaledVector(of.right, (o.x || 0) * (ROAD_HALF_W - 1.5));
+    m.position.copy(ow);
+    m.lookAt(ow.clone().add(of.tan));
+    m.rotateY(Math.PI);
+    // Opponents also lean into track curves!
+    const oLean = Math.max(-0.8, Math.min(0.8, of.curvature * 10));
+    m.userData.body.rotation.z = oLean * 0.25;
+    m.userData.body.rotation.y = -oLean * 0.22;
+    m.userData.wheels.forEach(w => { w.rotation.x -= 0.4; });
+    m.userData.flames.forEach(fl => { fl.visible = (o.boostTimer || 0) > 0; });
+  });
+}
+
+// ================= HUD, GAUGE & MINIMAP =================
 function getAllStandings() {
   let list = [];
   if (mode === 'offline') {
@@ -1461,10 +1931,7 @@ function getAllStandings() {
 
 function ordinalSuffix(n) {
   if (n % 100 >= 11 && n % 100 <= 13) return 'th';
-  if (n % 10 === 1) return 'st';
-  if (n % 10 === 2) return 'nd';
-  if (n % 10 === 3) return 'rd';
-  return 'th';
+  return n % 10 === 1 ? 'st' : (n % 10 === 2 ? 'nd' : (n % 10 === 3 ? 'rd' : 'th'));
 }
 
 function updateHUD() {
@@ -1483,62 +1950,39 @@ function updateHUD() {
   const itemBox = document.getElementById('hudItemBox');
   const itemLbl = document.getElementById('hudItemLabel');
   itemBox.classList.remove('turbo', 'bump');
-  if (player.bumpStunTimer > 0) {
-    itemBox.textContent = '💥';
-    itemBox.classList.add('bump');
-    itemLbl.textContent = 'TABRAKAN!';
-  } else if (player.turboTimer > 0) {
-    itemBox.textContent = '🔥';
-    itemBox.classList.add('turbo');
-    itemLbl.textContent = `TURBO ${player.turboTimer.toFixed(1)}s`;
-  } else if (player.spinTimer > 0) {
-    itemBox.textContent = '💫';
-    itemLbl.textContent = 'MOGOK!';
-  } else {
-    itemBox.textContent = '📦';
-    itemLbl.textContent = 'TABRAK KOTAK ?';
-  }
+  if (player.bumpStunTimer > 0) { itemBox.textContent = '💥'; itemBox.classList.add('bump'); itemLbl.textContent = 'TABRAKAN!'; }
+  else if (player.turboTimer > 0) { itemBox.textContent = '🔥'; itemBox.classList.add('turbo'); itemLbl.textContent = `TURBO ${player.turboTimer.toFixed(1)}s`; }
+  else if (player.spinTimer > 0) { itemBox.textContent = '💫'; itemLbl.textContent = 'MOGOK!'; }
+  else { itemBox.textContent = '📦'; itemLbl.textContent = 'TABRAK KOTAK ?'; }
 }
 
-// ================= CTR CURVED SPEEDOMETER & BOOST GAUGE =================
 const gCanvas = document.getElementById('gaugeCanvas');
 const gCtx = gCanvas.getContext('2d');
 function drawSpeedGauge() {
   const W = gCanvas.width, H = gCanvas.height;
   gCtx.clearRect(0, 0, W, H);
   const cx = W * 0.56, cy = H * 0.82, r = 68;
-  const maxSpd = 32;
-  const ratio = Math.min(1, player.speed / maxSpd);
+  const ratio = Math.min(1, player.speed / 32);
 
   gCtx.lineWidth = 22; gCtx.lineCap = 'round';
   gCtx.strokeStyle = 'rgba(15,23,42,0.88)';
   gCtx.beginPath(); gCtx.arc(cx, cy, r, Math.PI * 0.92, Math.PI * 1.98); gCtx.stroke();
 
   const grad = gCtx.createLinearGradient(cx - r, cy, cx + r, cy - r);
-  if (player.turboTimer > 0) {
-    grad.addColorStop(0, '#38bdf8'); grad.addColorStop(0.5, '#facc15'); grad.addColorStop(1, '#ef4444');
-  } else {
-    grad.addColorStop(0, '#22c55e'); grad.addColorStop(0.6, '#facc15'); grad.addColorStop(1, '#ef4444');
-  }
-  gCtx.lineWidth = 15;
-  gCtx.strokeStyle = grad;
-  const endAng = Math.PI * 0.92 + ratio * (Math.PI * 1.06);
-  gCtx.beginPath(); gCtx.arc(cx, cy, r, Math.PI * 0.92, endAng); gCtx.stroke();
+  if (player.turboTimer > 0) { grad.addColorStop(0, '#38bdf8'); grad.addColorStop(0.5, '#facc15'); grad.addColorStop(1, '#ef4444'); }
+  else { grad.addColorStop(0, '#22c55e'); grad.addColorStop(0.6, '#facc15'); grad.addColorStop(1, '#ef4444'); }
+  gCtx.lineWidth = 15; gCtx.strokeStyle = grad;
+  gCtx.beginPath(); gCtx.arc(cx, cy, r, Math.PI * 0.92, Math.PI * 0.92 + ratio * Math.PI * 1.06); gCtx.stroke();
 
   const kmh = Math.round(player.speed * 3.4);
   gCtx.fillStyle = player.turboTimer > 0 ? '#38bdf8' : '#fde047';
-  gCtx.font = 'italic 900 44px Impact, Arial Black, sans-serif';
-  gCtx.textAlign = 'center';
+  gCtx.font = 'italic 900 44px Impact, Arial Black, sans-serif'; gCtx.textAlign = 'center';
   gCtx.strokeStyle = '#000'; gCtx.lineWidth = 6;
-  gCtx.strokeText(kmh, cx, cy - 6);
-  gCtx.fillText(kmh, cx, cy - 6);
-
-  gCtx.fillStyle = '#fff';
-  gCtx.font = '900 16px Impact, sans-serif';
+  gCtx.strokeText(kmh, cx, cy - 6); gCtx.fillText(kmh, cx, cy - 6);
+  gCtx.fillStyle = '#fff'; gCtx.font = '900 16px Impact, sans-serif';
   gCtx.fillText(player.turboTimer > 0 ? 'TURBO!!' : 'KM/J', cx, cy + 16);
 }
 
-// ================= CTR TRACK-ACCURATE MINIMAP =================
 const mCanvas = document.getElementById('minimapCanvas');
 const mCtx = mCanvas.getContext('2d');
 function drawMinimap() {
@@ -1546,481 +1990,34 @@ function drawMinimap() {
   mCtx.clearRect(0, 0, W, H);
   const cx = W / 2, cy = H / 2, rad = W * 0.42;
 
-  mCtx.lineWidth = 8; mCtx.lineCap = 'round'; mCtx.lineJoin = 'round';
-  mCtx.strokeStyle = '#64748b';
+  mCtx.lineWidth = 8; mCtx.lineCap = 'round'; mCtx.lineJoin = 'round'; mCtx.strokeStyle = '#94a3b8';
   mCtx.beginPath();
-  MINIMAP_PTS.forEach((p, idx) => {
+  minimapNormPts.forEach((p, idx) => {
     const px = cx + p.nx * rad, py = cy + p.ny * rad;
     if (idx === 0) mCtx.moveTo(px, py); else mCtx.lineTo(px, py);
   });
-  mCtx.stroke();
+  mCtx.closePath(); mCtx.stroke();
 
-  // Start point marker
-  const p0 = MINIMAP_PTS[0];
-  mCtx.fillStyle = '#fff';
-  mCtx.fillRect(cx + p0.nx * rad - 4, cy + p0.ny * rad - 4, 8, 8);
+  const p0 = minimapNormPts[0];
+  mCtx.fillStyle = '#fff'; mCtx.fillRect(cx + p0.nx * rad - 4, cy + p0.ny * rad - 4, 8, 8);
 
   function dotAt(dist, color, size) {
     const frac = ((dist % LAP_LENGTH) + LAP_LENGTH) % LAP_LENGTH / LAP_LENGTH;
-    const idx = Math.min(MINIMAP_PTS.length - 1, Math.floor(frac * MINIMAP_PTS.length));
-    const p = MINIMAP_PTS[idx];
+    const idx = Math.min(minimapNormPts.length - 1, Math.floor(frac * minimapNormPts.length));
+    const p = minimapNormPts[idx];
     const px = cx + p.nx * rad, py = cy + p.ny * rad;
-    mCtx.fillStyle = color;
-    mCtx.beginPath(); mCtx.arc(px, py, size, 0, Math.PI * 2); mCtx.fill();
+    mCtx.fillStyle = color; mCtx.beginPath(); mCtx.arc(px, py, size, 0, Math.PI * 2); mCtx.fill();
     mCtx.strokeStyle = '#000'; mCtx.lineWidth = 2; mCtx.stroke();
   }
-
   const opps = mode === 'offline' ? aiRacers : Object.values(onlinePlayers).filter(p => p.id !== myId);
   opps.forEach(o => dotAt(o.dist, '#38bdf8', 4.5));
   dotAt(player.dist, '#fde047', 7);
 }
 
-// ================= PSEUDO-3D MULTI-BIOME RENDERER =================
-const canvas = document.getElementById('raceCanvas');
-const ctx = canvas.getContext('2d');
-function resizeCanvas() { canvas.width = window.innerWidth; canvas.height = window.innerHeight; }
-window.addEventListener('resize', resizeCanvas);
-resizeCanvas();
-
-function renderPseudo3D() {
-  const W = canvas.width, H = canvas.height;
-  const hillShift = getRoadHill(player.dist) * 0.5;
-  const horizon = Math.floor(H * 0.43 + hillShift);
-  const theme = LAP_THEMES[(player.lap - 1) % 4];
-  const curSeg = getTrackSegment(player.dist);
-  const inTunnel = curSeg.zone === 'tunnel';
-
-  ctx.save();
-  if ((player.turboTimer > 0 || player.bumpStunTimer > 0.5) && !quizOpen) {
-    ctx.translate((Math.random() - 0.5) * 5, (Math.random() - 0.5) * 4);
-  }
-
-  // 1. Skybox OR Dark Tunnel Ceiling
-  if (inTunnel) {
-    ctx.fillStyle = '#09090b';
-    ctx.fillRect(0, 0, W, horizon + 6);
-    // Tunnel ceiling glow
-    const tg = ctx.createRadialGradient(W/2, horizon, 10, W/2, horizon, W*0.6);
-    tg.addColorStop(0, '#27272a'); tg.addColorStop(1, '#09090b');
-    ctx.fillStyle = tg; ctx.fillRect(0, 0, W, horizon + 6);
-  } else {
-    const skyGrad = ctx.createLinearGradient(0, 0, 0, horizon);
-    skyGrad.addColorStop(0, theme.skyTop);
-    skyGrad.addColorStop(0.65, theme.skyMid);
-    skyGrad.addColorStop(1, theme.skyBot);
-    ctx.fillStyle = skyGrad;
-    ctx.fillRect(0, 0, W, horizon + 6);
-
-    if (theme.night) {
-      ctx.fillStyle = '#fff';
-      for (let i = 0; i < 35; i++) {
-        ctx.fillRect((i * 197 + 50) % W, (i * 89 + 20) % Math.max(20, horizon - 30), 2.5, 2.5);
-      }
-    } else {
-      ctx.fillStyle = 'rgba(255,255,255,0.72)';
-      for (let i = 0; i < 6; i++) {
-        const cx = ((i * 290 - player.dist * 0.08) % (W + 240) + (W + 240)) % (W + 240) - 120;
-        const cy = 48 + (i % 3) * 34;
-        ctx.beginPath();
-        ctx.arc(cx, cy, 26, 0, Math.PI*2); ctx.arc(cx+22, cy-8, 30, 0, Math.PI*2); ctx.arc(cx+48, cy, 22, 0, Math.PI*2);
-        ctx.fill();
-      }
-    }
-
-    const sunX = W * 0.78, sunY = Math.max(45, horizon * 0.34);
-    const sunGrad = ctx.createRadialGradient(sunX, sunY, 8, sunX, sunY, 62);
-    sunGrad.addColorStop(0, '#fef9c3');
-    sunGrad.addColorStop(0.45, theme.night ? 'rgba(254,240,138,0.55)' : 'rgba(250,204,21,0.75)');
-    sunGrad.addColorStop(1, 'rgba(250,204,21,0)');
-    ctx.fillStyle = sunGrad;
-    ctx.beginPath(); ctx.arc(sunX, sunY, 62, 0, Math.PI*2); ctx.fill();
-
-    // Parallax Mountains
-    ctx.fillStyle = theme.mtn1;
-    ctx.beginPath(); ctx.moveTo(0, horizon);
-    for (let x = 0; x <= W + 60; x += 40) {
-      const h = 42 + Math.sin(x * 0.008 + player.dist * 0.00025) * 34 + Math.cos(x * 0.02) * 14;
-      ctx.lineTo(x, horizon - h);
-    }
-    ctx.lineTo(W, horizon); ctx.fill();
-
-    ctx.fillStyle = theme.mtn2;
-    ctx.beginPath(); ctx.moveTo(0, horizon);
-    for (let x = 0; x <= W + 60; x += 35) {
-      const h = 22 + Math.sin(x * 0.014 + player.dist * 0.0005 + 2) * 18;
-      ctx.lineTo(x, horizon - h);
-    }
-    ctx.lineTo(W, horizon); ctx.fill();
-  }
-
-  // 2. Pseudo-3D Road Strips (Zone-aware per depth strip!)
-  const curve = getRoadCurve(player.dist);
-  for (let y = horizon; y < H; y += 2) {
-    const p = (y - horizon) / (H - horizon);
-    const z = 12 / (p + 0.04);
-    const worldZ = player.dist + z;
-    const stripSeg = getTrackSegment(worldZ);
-    const pal = ZONE_PALETTES[stripSeg.zone];
-    const stripe = Math.floor(worldZ / 16) % 2;
-
-    // Off-road ground (Grass / Water under bridge / Sawah / Dark Tunnel / Stone)
-    ctx.fillStyle = stripe ? pal.off1 : pal.off2;
-    ctx.fillRect(0, y, W, 2);
-
-    const roadW = W * (0.06 + p * 0.82);
-    const curveShift = curve * Math.pow(1 - p, 2) * W * 0.44;
-    const playerShift = -player.x * p * W * 0.36;
-    const cx = W / 2 + curveShift + playerShift;
-
-    // Shoulder / Guardrail base
-    const shoulderW = roadW * 1.18;
-    ctx.fillStyle = stripe ? pal.shoulder1 : pal.shoulder2;
-    ctx.fillRect(cx - shoulderW / 2, y, shoulderW, 2);
-
-    // Rumble Curbs
-    const rumbleW = roadW * 1.09;
-    ctx.fillStyle = stripe ? pal.curb1 : pal.curb2;
-    ctx.fillRect(cx - rumbleW / 2, y, rumbleW, 2);
-
-    // Road Surface
-    ctx.fillStyle = stripe ? pal.road1 : pal.road2;
-    ctx.fillRect(cx - roadW / 2, y, roadW, 2);
-
-    // Center Dashed Line
-    if (stripe) {
-      ctx.fillStyle = pal.line;
-      const lineW = Math.max(2, roadW * 0.022);
-      ctx.fillRect(cx - lineW / 2, y, lineW, 2);
-    }
-  }
-
-  function project(worldZ, roadX) {
-    const dz = worldZ - player.dist;
-    if (dz <= 3.5 || dz > 260) return null;
-    const p = (12 / dz) - 0.04;
-    if (p <= 0 || p > 1.15) return null;
-    const y = horizon + p * (H - horizon);
-    const roadW = W * (0.06 + p * 0.82);
-    const curveShift = curve * Math.pow(1 - p, 2) * W * 0.44;
-    const playerShift = -player.x * p * W * 0.36;
-    const cx = W / 2 + curveShift + playerShift;
-    const sx = cx + roadX * (roadW * 0.45);
-    return { x: sx, y, scale: p * (W / 380), dz, roadW };
-  }
-
-  // 3. Collect & Sort Sprites (Far -> Near)
-  let drawList = [];
-
-  const nextGapura = Math.ceil((player.dist + 1) / LAP_LENGTH) * LAP_LENGTH;
-  const gp = project(nextGapura, 0);
-  if (gp) drawList.push({ ...gp, kind: 'gapura' });
-
-  for (let i = 0; i < roadsideProps.length; i++) {
-    const pr = roadsideProps[i];
-    if (pr.z > player.dist + 4 && pr.z < player.dist + 235) {
-      const rx = pr.type === 'tunnel_arch' ? 0 : (pr.type === 'bridge_pillar' ? pr.side * 1.24 : pr.side * 1.58);
-      const pt = project(pr.z, rx);
-      if (pt) drawList.push({ ...pt, kind: 'prop', propType: pr.type, side: pr.side });
-    }
-  }
-
-  for (let i = 0; i < roadObjects.length; i++) {
-    const o = roadObjects[i];
-    if (!o.collected && o.z > player.dist + 4 && o.z < player.dist + 225) {
-      const pt = project(o.z, o.x);
-      if (pt) drawList.push({ ...pt, kind: o.type });
-    }
-  }
-
-  let opps = mode === 'offline' ? aiRacers : Object.values(onlinePlayers).filter(p => p.id !== myId);
-  opps = opps.filter(o => o.dist > player.dist + 3.5 && o.dist < player.dist + 225).slice(0, 8);
-  opps.forEach(o => {
-    const pt = project(o.dist, o.x || 0);
-    if (pt) drawList.push({ ...pt, kind: 'racer', racer: o });
-  });
-
-  drawList.sort((a, b) => b.dz - a.dz);
-
-  drawList.forEach(item => {
-    const s = item.scale;
-    if (item.kind === 'prop') drawBiomeProp(item.x, item.y, s, item.propType, theme.night || inTunnel, item.roadW);
-    else if (item.kind === 'crate') drawCTRCrate(item.x, item.y, s);
-    else if (item.kind === 'coin') drawGoldCoin(item.x, item.y, s);
-    else if (item.kind === 'gapura') drawGapura17(item.x, item.y, s);
-    else if (item.kind === 'racer') drawOpponentRacer(item.x, item.y, s, item.racer, theme.night || inTunnel);
-  });
-
-  // 4. Particles
-  for (let i = particles.length - 1; i >= 0; i--) {
-    const pt = particles[i];
-    pt.x += pt.vx; pt.y += pt.vy; pt.r += 0.25; pt.life -= 0.04;
-    if (pt.life <= 0) { particles.splice(i, 1); continue; }
-    ctx.globalAlpha = pt.life;
-    ctx.fillStyle = pt.color;
-    ctx.beginPath(); ctx.arc(pt.x, pt.y, pt.r, 0, Math.PI * 2); ctx.fill();
-  }
-  ctx.globalAlpha = 1;
-
-  // 5. Player Vehicle
-  const pScale = Math.min(W, H) / 360;
-  const bounce = Math.sin(player.dist * 0.65) * 2.5;
-  drawVehicleSprite(ctx, selectedChar.id, W / 2, H - 72 + bounce, pScale, {
-    tilt: keys.left ? -0.12 : (keys.right ? 0.12 : 0),
-    spin: player.spinTimer,
-    turbo: player.turboTimer > 0,
-    dist: player.dist,
-    night: theme.night || inTunnel,
-    isPlayer: true
-  });
-
-  // 6. Turbo Speed Lines
-  if (player.turboTimer > 0) {
-    ctx.strokeStyle = 'rgba(255,255,255,0.35)';
-    ctx.lineWidth = 2;
-    for (let i = 0; i < 16; i++) {
-      const ang = (i / 16) * Math.PI * 2 + globalTick * 0.05;
-      const r1 = Math.min(W, H) * 0.36, r2 = Math.max(W, H) * 0.72;
-      ctx.beginPath();
-      ctx.moveTo(W/2 + Math.cos(ang)*r1, H/2 + Math.sin(ang)*r1);
-      ctx.lineTo(W/2 + Math.cos(ang)*r2, H/2 + Math.sin(ang)*r2);
-      ctx.stroke();
-    }
-  }
-
-  ctx.restore();
-}
-
-// ================= MULTI-BIOME CTR & INDONESIAN SCENERY =================
-function drawBiomeProp(x, y, s, type, night, roadW) {
-  ctx.save();
-  ctx.translate(x, y);
-
-  if (type === 'tunnel_arch') {
-    // Lengkungan Terowongan Gunung + Lampu Neon Oranye di Atap
-    const rw = (roadW || 240 * s) * 0.64;
-    const ah = rw * 0.72;
-    ctx.strokeStyle = '#3f3f46';
-    ctx.lineWidth = Math.max(4, 24 * s);
-    ctx.beginPath();
-    ctx.arc(0, -ah * 0.18, rw, Math.PI, 0);
-    ctx.stroke();
-    ctx.strokeStyle = '#52525b';
-    ctx.lineWidth = Math.max(2, 6 * s);
-    ctx.beginPath();
-    ctx.arc(0, -ah * 0.18, rw * 0.94, Math.PI, 0);
-    ctx.stroke();
-    // Lampu terowongan menyala di puncak lengkungan
-    ctx.fillStyle = '#fde047';
-    ctx.fillRect(-16*s, -ah * 0.18 - rw + 6*s, 32*s, 8*s);
-    const lg = ctx.createRadialGradient(0, -ah*0.18 - rw + 10*s, 2, 0, -ah*0.18 - rw + 10*s, 45*s);
-    lg.addColorStop(0, 'rgba(253,224,71,0.45)'); lg.addColorStop(1, 'rgba(253,224,71,0)');
-    ctx.fillStyle = lg;
-    ctx.beginPath(); ctx.arc(0, -ah*0.18 - rw + 10*s, 45*s, 0, Math.PI*2); ctx.fill();
-    ctx.restore();
-    return;
-  }
-
-  if (type === 'bridge_pillar') {
-    // Tiang Jembatan Merah ala Ampera/Suramadu + Pagar Pembatas
-    ctx.fillStyle = '#b91c1c';
-    ctx.fillRect(-10*s, -125*s, 20*s, 125*s);
-    ctx.fillStyle = '#ef4444';
-    ctx.fillRect(-14*s, -45*s, 28*s, 10*s);
-    ctx.fillStyle = '#fde047';
-    ctx.beginPath(); ctx.arc(0, -125*s, 6*s, 0, Math.PI*2); ctx.fill();
-    ctx.restore();
-    return;
-  }
-
-  if (type === 'chevron_r' || type === 'chevron_l') {
-    // Papan Panah Tikungan Tajam Berkedip (CTR Style!)
-    const w = 52 * s, h = 42 * s;
-    ctx.fillStyle = '#475569'; ctx.fillRect(-4*s, -h - 24*s, 8*s, h + 24*s);
-    const blink = Math.floor(globalTick / 10) % 2 === 0;
-    ctx.fillStyle = blink ? '#facc15' : '#f97316';
-    ctx.fillRect(-w/2, -h - 24*s, w, h);
-    ctx.strokeStyle = '#000'; ctx.lineWidth = Math.max(1.5, 3*s);
-    ctx.strokeRect(-w/2, -h - 24*s, w, h);
-    ctx.fillStyle = '#000';
-    ctx.font = `900 ${Math.max(10, Math.floor(24*s))}px Impact, sans-serif`;
-    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.fillText(type === 'chevron_r' ? '>>>' : '<<<', 0, -h/2 - 24*s);
-    ctx.restore();
-    return;
-  }
-
-  // Ground shadow for regular roadside props
-  ctx.fillStyle = 'rgba(0,0,0,0.28)';
-  ctx.beginPath(); ctx.ellipse(0, 0, 42*s, 8*s, 0, 0, Math.PI*2); ctx.fill();
-
-  if (type === 'candi') {
-    // Candi Batu Nusantara bertingkat
-    const w = 110 * s, h = 115 * s;
-    ctx.fillStyle = '#57534e';
-    ctx.fillRect(-w*0.5, -h*0.32, w, h*0.32);
-    ctx.fillStyle = '#78716c';
-    ctx.fillRect(-w*0.38, -h*0.62, w*0.76, h*0.32);
-    ctx.fillStyle = '#57534e';
-    ctx.fillRect(-w*0.24, -h*0.84, w*0.48, h*0.24);
-    ctx.beginPath(); ctx.moveTo(-w*0.18, -h*0.84); ctx.lineTo(0, -h*1.12); ctx.lineTo(w*0.18, -h*0.84); ctx.closePath(); ctx.fill();
-    // Pintu candi
-    ctx.fillStyle = '#1c1917'; ctx.fillRect(-w*0.12, -h*0.42, w*0.24, h*0.42);
-  } else if (type === 'stupa') {
-    // Stupa Borobudur
-    const r = 34 * s;
-    ctx.fillStyle = '#78716c';
-    ctx.fillRect(-r*1.1, -14*s, r*2.2, 14*s);
-    ctx.beginPath(); ctx.arc(0, -14*s, r, Math.PI, 0); ctx.fill();
-    ctx.fillStyle = '#57534e';
-    ctx.fillRect(-6*s, -14*s - r - 22*s, 12*s, 24*s);
-  } else if (type === 'gubuk') {
-    // Gubuk Sawah / Saung Bambu
-    const w = 96 * s, h = 72 * s;
-    ctx.fillStyle = '#78350f';
-    ctx.fillRect(-w*0.4, -h*0.55, 8*s, h*0.55); ctx.fillRect(w*0.32, -h*0.55, 8*s, h*0.55);
-    ctx.fillStyle = '#d97706'; ctx.fillRect(-w*0.45, -h*0.32, w*0.9, 10*s);
-    ctx.fillStyle = '#92400e';
-    ctx.beginPath(); ctx.moveTo(-w*0.56, -h*0.52); ctx.lineTo(0, -h*1.05); ctx.lineTo(w*0.56, -h*0.52); ctx.closePath(); ctx.fill();
-  } else if (type === 'minimarket') {
-    const w = 135 * s, h = 92 * s;
-    ctx.fillStyle = '#e2e8f0'; ctx.fillRect(-w/2, -h, w, h);
-    ctx.strokeStyle = '#334155'; ctx.lineWidth = Math.max(1, 2*s); ctx.strokeRect(-w/2, -h, w, h);
-    ctx.fillStyle = '#dc2626'; ctx.fillRect(-w/2 - 3*s, -h - 4*s, w + 6*s, h * 0.16);
-    ctx.fillStyle = '#2563eb'; ctx.fillRect(-w/2 - 3*s, -h - 4*s + h*0.16, w + 6*s, h * 0.13);
-    ctx.fillStyle = '#facc15'; ctx.fillRect(-w/2 - 3*s, -h - 4*s + h*0.29, w + 6*s, h * 0.09);
-    ctx.fillStyle = night ? '#fef08a' : '#7dd3fc';
-    ctx.fillRect(-w*0.38, -h*0.54, w*0.76, h*0.54);
-    ctx.strokeStyle = '#1e293b'; ctx.strokeRect(-w*0.38, -h*0.54, w*0.76, h*0.54);
-    if (s > 0.32) {
-      ctx.fillStyle = '#fff'; ctx.font = `900 ${Math.floor(11*s)}px sans-serif`; ctx.textAlign = 'center';
-      ctx.fillText('MINIMARKET', 0, -h + h*0.11);
-    }
-  } else if (type === 'pkl') {
-    const w = 78 * s, h = 68 * s;
-    ctx.strokeStyle = '#64748b'; ctx.lineWidth = 3*s;
-    ctx.beginPath(); ctx.moveTo(0, -h*0.7); ctx.lineTo(0, -h*1.25); ctx.stroke();
-    ctx.fillStyle = '#ef4444'; ctx.beginPath(); ctx.arc(0, -h*1.12, 34*s, Math.PI, 0); ctx.fill();
-    ctx.fillStyle = '#f8fafc'; ctx.beginPath(); ctx.arc(0, -h*1.12, 16*s, Math.PI, 0); ctx.fill();
-    ctx.fillStyle = '#1d4ed8'; ctx.fillRect(-w/2, -h*0.85, w, h*0.65);
-    ctx.fillStyle = '#bae6fd'; ctx.fillRect(-w*0.42, -h*0.78, w*0.84, h*0.32);
-    ctx.fillStyle = '#78350f'; ctx.fillRect(-w/2 - 4*s, -h*0.3, w + 8*s, h*0.14);
-    ctx.fillStyle = '#111827';
-    ctx.beginPath(); ctx.arc(-w*0.32, -8*s, 9*s, 0, Math.PI*2); ctx.arc(w*0.32, -8*s, 9*s, 0, Math.PI*2); ctx.fill();
-    if (s > 0.35) {
-      ctx.fillStyle = '#fef08a'; ctx.font = `900 ${Math.floor(9*s)}px sans-serif`; ctx.textAlign = 'center';
-      ctx.fillText('BAKSO', 0, -h*0.36);
-    }
-  } else if (type === 'parkir') {
-    const h = 58 * s;
-    ctx.fillStyle = '#64748b'; ctx.fillRect(16*s, -h*1.1, 4*s, h*1.1);
-    ctx.fillStyle = '#2563eb'; ctx.beginPath(); ctx.arc(18*s, -h*1.12, 11*s, 0, Math.PI*2); ctx.fill();
-    ctx.fillStyle = '#fff'; ctx.font = `900 ${Math.max(8, Math.floor(13*s))}px sans-serif`; ctx.textAlign = 'center';
-    ctx.fillText('P', 18*s, -h*1.04);
-    ctx.fillStyle = '#1e293b'; ctx.fillRect(-8*s, -h*0.42, 7*s, h*0.42); ctx.fillRect(1*s, -h*0.42, 7*s, h*0.42);
-    ctx.fillStyle = '#f97316'; ctx.beginPath(); ctx.roundRect(-12*s, -h*0.84, 24*s, h*0.46, 4*s); ctx.fill();
-    ctx.fillStyle = '#fde047'; ctx.fillRect(-12*s, -h*0.66, 24*s, 4*s);
-    ctx.fillStyle = '#fed7aa'; ctx.beginPath(); ctx.arc(0, -h*0.98, 9*s, 0, Math.PI*2); ctx.fill();
-    ctx.fillStyle = '#1e3a8a'; ctx.beginPath(); ctx.arc(0, -h*1.02, 9.5*s, Math.PI, 0); ctx.fill();
-    ctx.strokeStyle = '#f97316'; ctx.lineWidth = 5*s;
-    ctx.beginPath(); ctx.moveTo(-12*s, -h*0.75); ctx.lineTo(-22*s, -h*0.95 + Math.sin(globalTick*0.18)*6*s); ctx.stroke();
-  } else if (type === 'warung') {
-    const w = 110 * s, h = 74 * s;
-    ctx.fillStyle = '#ea580c'; ctx.fillRect(-w/2, -h, w, h*0.36);
-    ctx.fillStyle = '#fef08a'; ctx.fillRect(-w*0.46, -h*0.64, w*0.92, h*0.64);
-    ctx.fillStyle = '#15803d'; ctx.fillRect(-w*0.46, -h*0.45, w*0.92, h*0.2);
-    if (s > 0.34) {
-      ctx.fillStyle = '#fff'; ctx.font = `900 ${Math.floor(10*s)}px sans-serif`; ctx.textAlign = 'center';
-      ctx.fillText('PECEL LELE', 0, -h*0.32);
-    }
-  } else if (type === 'kelapa' || type === 'pisang') {
-    ctx.fillStyle = type === 'kelapa' ? '#78350f' : '#15803d';
-    ctx.fillRect(-6*s, -86*s, 12*s, 86*s);
-    ctx.fillStyle = '#16a34a';
-    for (let a = -2.4; a <= -0.7; a += 0.55) {
-      ctx.save(); ctx.translate(0, -82*s); ctx.rotate(a + Math.PI/2);
-      ctx.beginPath(); ctx.ellipse(0, -24*s, 10*s, 28*s, 0, 0, Math.PI*2); ctx.fill();
-      ctx.restore();
-    }
-  } else {
-    ctx.fillStyle = '#475569'; ctx.fillRect(-4*s, -112*s, 8*s, 112*s);
-    ctx.fillRect(-4*s, -112*s, 26*s, 6*s);
-    ctx.fillStyle = night ? '#fef08a' : '#cbd5e1';
-    ctx.beginPath(); ctx.arc(20*s, -104*s, 8*s, 0, Math.PI*2); ctx.fill();
-  }
-  ctx.restore();
-}
-
-function drawCTRCrate(x, y, s) {
-  const sz = 44 * s;
-  const bob = Math.sin(globalTick * 0.14 + x) * 5 * s;
-  ctx.save();
-  ctx.translate(x, y - sz/2 - 6*s + bob);
-  ctx.fillStyle = 'rgba(0,0,0,0.35)';
-  ctx.beginPath(); ctx.ellipse(0, sz/2 + 6*s - bob, sz*0.5, sz*0.16, 0, 0, Math.PI*2); ctx.fill();
-  ctx.fillStyle = '#b45309'; ctx.fillRect(-sz/2, -sz/2, sz, sz);
-  ctx.fillStyle = '#d97706'; ctx.fillRect(-sz*0.4, -sz*0.4, sz*0.8, sz*0.8);
-  ctx.strokeStyle = '#78350f'; ctx.lineWidth = Math.max(1.5, 3*s); ctx.strokeRect(-sz/2, -sz/2, sz, sz);
-  ctx.strokeStyle = '#fde047'; ctx.lineWidth = Math.max(1, 2.5*s); ctx.strokeRect(-sz*0.44, -sz*0.44, sz*0.88, sz*0.88);
-  ctx.fillStyle = '#fff'; ctx.strokeStyle = '#000'; ctx.lineWidth = Math.max(1.5, 3*s);
-  ctx.font = `900 ${Math.max(11, Math.floor(sz*0.72))}px Impact, Arial Black, sans-serif`;
-  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-  ctx.strokeText('?', 0, 2*s); ctx.fillText('?', 0, 2*s);
-  ctx.restore();
-}
-
-function drawGoldCoin(x, y, s) {
-  const r = 16 * s;
-  const spinW = Math.max(0.25, Math.abs(Math.cos(globalTick * 0.12 + x * 0.05)));
-  const bob = Math.sin(globalTick * 0.15 + x) * 4 * s;
-  ctx.save();
-  ctx.translate(x, y - r - 6*s + bob);
-  ctx.scale(spinW, 1);
-  ctx.fillStyle = '#facc15'; ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI*2); ctx.fill();
-  ctx.strokeStyle = '#a16207'; ctx.lineWidth = Math.max(1.5, 3*s); ctx.stroke();
-  ctx.fillStyle = '#fef9c3'; ctx.beginPath(); ctx.arc(-r*0.25, -r*0.25, r*0.28, 0, Math.PI*2); ctx.fill();
-  ctx.restore();
-}
-
-function drawGapura17(x, y, s) {
-  const w = 290 * s, h = 135 * s;
-  ctx.save();
-  ctx.fillStyle = '#dc2626';
-  ctx.fillRect(x - w/2, y - h, 22*s, h); ctx.fillRect(x + w/2 - 22*s, y - h, 22*s, h);
-  ctx.fillStyle = '#f8fafc'; ctx.fillRect(x - w/2 - 6*s, y - h - 8*s, w + 12*s, 32*s);
-  const step = Math.max(4, Math.floor(14*s));
-  for (let cx = x - w/2; cx < x + w/2 - step; cx += step) {
-    ctx.fillStyle = (Math.floor((cx - x)/step) % 2 === 0) ? '#111' : '#fff';
-    ctx.fillRect(cx, y - h + 24*s, step, 10*s);
-  }
-  ctx.fillStyle = '#dc2626';
-  ctx.font = `900 ${Math.max(10, Math.floor(18*s))}px Impact, sans-serif`;
-  ctx.textAlign = 'center';
-  ctx.fillText('START / FINISH • NUSANTARA GP', x, y - h + 15*s);
-  ctx.restore();
-}
-
-function drawOpponentRacer(x, y, s, racer, night) {
-  drawVehicleSprite(ctx, racer.charId || 'gatotkaca', x, y - 12*s, s * 0.72, {
-    dist: racer.dist, night, turbo: (racer.boostTimer || 0) > 0
-  });
-  ctx.save();
-  ctx.font = `900 ${Math.max(9, Math.floor(12*s))}px Segoe UI, sans-serif`;
-  ctx.textAlign = 'center';
-  ctx.strokeStyle = '#000'; ctx.lineWidth = 3;
-  const nm = (racer.name || 'Pembalap').slice(0, 12);
-  ctx.strokeText(nm, x, y - 62*s);
-  ctx.fillStyle = '#fde047';
-  ctx.fillText(nm, x, y - 62*s);
-  ctx.restore();
-}
-
 function finishRace(forcedByTeacher) {
-  player.finished = true;
-  raceActive = false;
-  cancelAnimationFrame(animId);
+  player.finished = true; raceActive = false; cancelAnimationFrame(animId);
   if (mode === 'online') publishState();
-  saveProgress();
-  sfx.lap();
+  saveProgress(); sfx.lap();
 
   const standings = getAllStandings();
   const acc = player.totalAns > 0 ? Math.round((player.correct / player.totalAns) * 100) : 0;
@@ -2108,8 +2105,8 @@ function exportResults(fmt) {
 function openReplicator() { showScreen('screenReplicator'); }
 function generateReplica() {
   const newCfg = {
-    title: document.getElementById('repTitle').value.trim() || 'NUSANTARA GP',
-    subtitle: document.getElementById('repSub').value.trim() || 'Balapan Edukasi',
+    title: document.getElementById('repTitle').value.trim() || 'NUSANTARA GP 3D',
+    subtitle: document.getElementById('repSub').value.trim() || 'Balapan Edukasi 3D',
     teacherPass: document.getElementById('repPass').value.trim() || '555',
     laps: parseInt(document.getElementById('repLaps').value) || 4
   };
